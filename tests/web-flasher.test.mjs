@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import {
   APPLICATION_BYTES, BASE, FLASH_BYTES, PAGE, DfuSession,
   checkLayout, checkReadback, fetchFirmware, pagePlan, parseFunctionalDescriptor,
-} from "../docs/flasher/dfuse.mjs";
+} from "../flasher/dfuse.mjs";
 
 test("rejects other STM32 flash layouts and rounds up only within application flash", () => {
   assert.doesNotThrow(() => checkLayout("@Internal Flash  /0x08000000/128*0002Kg"));
@@ -32,7 +32,7 @@ test("recognizes only a readable and writable DfuSe descriptor on alt 0", () => 
 });
 
 test("loads only the pinned release image and rejects altered bytes", async () => {
-  const binary = await readFile(new URL("../docs/flasher/ReconSA-ZS406-2.3.bin", import.meta.url));
+  const binary = await readFile(new URL("../flasher/ReconSA-ZS406-2.3.bin", import.meta.url));
   const load = bytes => fetchFirmware(async () => new Response(bytes));
   assert.equal((await load(binary)).length, 235316);
   const modified = Uint8Array.from(binary);
