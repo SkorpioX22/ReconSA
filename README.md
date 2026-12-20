@@ -16,7 +16,7 @@ See the [full screenshot gallery](docs/menus.md). All screens are firmware host 
 
 ## Web flasher and illustrated DFU guide
 
-**[Open the live web flasher](https://skorpiox22.github.io/ReconSA/#install)** in desktop Chrome or Edge. Use the [illustrated DFU guide](https://skorpiox22.github.io/ReconSA/#guide) if you need help putting the instrument in update mode.
+**[Open the live web flasher](https://skorpiox22.github.io/ReconSA/)** in desktop Chrome or Edge. Click **Flash ReconSA 2.3** to open the illustrated DFU walkthrough and continue to the USB controls.
 
 GitHub Pages serves [`index.html`](index.html) from `main` → `/ (root)`. For a local preview, run `python -m http.server 8000` from the repository root and open `http://localhost:8000/`.
 

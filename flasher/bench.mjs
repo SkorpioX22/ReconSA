@@ -1,27 +1,40 @@
 import { checkReadback, fetchFirmware, openDfu, USB_FILTER } from "./dfuse.mjs";
 
-// Scroll drives the relevant physical cue, without pinning or hijacking scroll.
-const plate = document.querySelector(".instrument");
-const steps = Array.from(document.querySelectorAll("[data-step]"));
-const caption = document.querySelector(".plate-caption");
-const labels = ["Power off", "Press inward", "Power on / black LCD", "Connect data cable"];
+const get = id => document.getElementById(id);
+const start = get("start"), wizard = get("wizard"), exit = get("close");
+const wizardTitle = get("wizard-title"), guide = get("tutorial"), panel = get("usb-panel");
+const drawing = get("device"), previous = get("previous"), next = get("next"), review = get("review-guide");
+const steps = [
+  ["Turn it off", "Slide the power switch to Off."],
+  ["Hold the jog wheel in", "Press it straight inward like a button. Don’t turn it."],
+  ["Turn it on", "Keep the wheel pressed while switching on, then release it. The screen stays black."],
+  ["Plug in USB-C", "Use a data cable. Next, choose STM32 BOOTLOADER in the USB dialog."],
+];
+let step = 0;
 
-if ("IntersectionObserver" in window) {
-  const visible = new Set();
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) visible.add(entry.target);
-      else visible.delete(entry.target);
-    }
-    const step = steps.findLast(item => visible.has(item));
-    if (!step) return;
-    plate.dataset.phase = step.dataset.step;
-    caption.textContent = labels[Number(step.dataset.step) - 1];
-  }, { rootMargin: "-22% 0px -45% 0px" });
-  for (const step of steps) observer.observe(step);
+function showGuide(index) {
+  const changedPanel = guide.hidden;
+  guide.hidden = false;
+  panel.hidden = true;
+  wizardTitle.textContent = "Enter DFU mode";
+  step = index;
+  drawing.dataset.step = String(step + 1);
+  drawing.querySelector("svg").setAttribute("viewBox", step === steps.length - 1 ? "60 190 990 350" : "60 -12 990 648");
+  get("step-count").textContent = `${step + 1} of ${steps.length}`;
+  get("step-title").textContent = steps[step][0];
+  get("step-copy").textContent = steps[step][1];
+  previous.disabled = step === 0;
+  next.textContent = step === steps.length - 1 ? "Continue to flasher" : "Next";
+  if (changedPanel) wizardTitle.focus();
 }
 
-const get = id => document.getElementById(id);
+function showUsb() {
+  guide.hidden = true;
+  panel.hidden = false;
+  wizardTitle.textContent = "Flash ReconSA 2.3";
+  wizardTitle.focus();
+}
+
 const confirmBoard = get("revision"), connect = get("connect"), backupButton = get("backup");
 const backupLink = get("save"), confirmSaved = get("saved"), flash = get("flash");
 const status = get("status"), bar = get("progress");
@@ -29,17 +42,38 @@ const usb = window.isSecureContext ? navigator.usb : null;
 let session, backup, backupUrl, blockedDevice;
 let busy = false, writing = false, installed = false;
 
+start.disabled = false;
+start.addEventListener("click", () => {
+  if (session || installed) showUsb();
+  else showGuide(0);
+  wizard.showModal();
+  wizardTitle.focus();
+});
+exit.addEventListener("click", () => { if (!busy) wizard.close(); });
+wizard.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
+review.addEventListener("click", () => showGuide(0));
+previous.addEventListener("click", () => showGuide(Math.max(0, step - 1)));
+next.addEventListener("click", () => {
+  if (step === steps.length - 1) showUsb();
+  else showGuide(step + 1);
+});
+
 function message(text, error = false) {
   status.textContent = text;
   status.classList.toggle("bad", error);
 }
 
 function controls() {
+  exit.disabled = busy;
+  review.disabled = busy;
   confirmBoard.disabled = !usb || busy || Boolean(session);
   connect.disabled = !usb || busy || !confirmBoard.checked;
   connect.textContent = session ? "Disconnect" : "Connect DFU";
+  backupButton.hidden = !session || installed;
   backupButton.disabled = busy || !session || installed;
+  confirmSaved.closest("label").hidden = !session || !backup || installed;
   confirmSaved.disabled = busy || !session || !backup || installed;
+  flash.hidden = !session || !backup || installed;
   flash.disabled = busy || !session || !backup || !confirmSaved.checked || installed;
 }
 
@@ -95,7 +129,7 @@ connect.addEventListener("click", () => operate(async () => {
   }
   if (!confirmBoard.checked) return;
   installed = false;
-  message("Choose the STM32 bootloader in the USB dialog.");
+  message("Choose STM32 BOOTLOADER.");
   let device;
   try {
     device = await usb.requestDevice({ filters: [USB_FILTER] });
@@ -108,7 +142,7 @@ connect.addEventListener("click", () => operate(async () => {
   message("Checking the STM32 DFU interface and flash layout…");
   session = await openDfu(device);
   discardBackup();
-  message("DFU connected. Read and save a backup before writing.");
+  message("DFU connected. Read a backup before writing.");
 }));
 
 backupButton.addEventListener("click", () => operate(async () => {
@@ -120,7 +154,7 @@ backupButton.addEventListener("click", () => operate(async () => {
     const bytes = await active.readFlash(progress => meter("Reading internal flash backup…", progress));
     if (active !== session) throw new Error("USB disconnected before the backup completed.");
     keepBackup(bytes);
-    message("Backup ready. Use the download link, then confirm you saved the file.");
+    message("Download the backup, then confirm you saved it.");
   } catch (error) {
     blockedDevice = active.device;
     session = undefined;
@@ -171,6 +205,6 @@ window.addEventListener("beforeunload", event => {
 });
 
 get("support").textContent = usb
-  ? "WebUSB is available. Put the unit in DFU mode and connect it by USB."
-  : "WebUSB is unavailable here. Open this HTTPS page in desktop Chrome or Edge, or use the USB installation guide.";
+  ? "Confirm the board version. The USB ID can’t check it."
+  : "WebUSB is unavailable here. Use desktop Chrome or Edge, or open the recovery guide.";
 controls();
