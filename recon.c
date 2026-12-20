@@ -1,5 +1,6 @@
 // ReconSA survey view for tinySA Ultra+ ZS406. GPL-3.0-or-later.
 #include <string.h>
+#include <stddef.h>
 #include "ch.h"
 #include "hal.h"
 #include "nanovna.h"
@@ -40,7 +41,17 @@ static const recon_colors_t colors[THEME_COUNT]={
 #define RF_ALARM colors[theme].alarm
 enum { LEFT=36, RIGHT=472, ROWS=3, SAMPLES=24, STRIP=2, BINS=436, LINES=42, FAST_ROWS=24 };
 _Static_assert(SPI_BUFFER_SIZE >= 2*480*STRIP, "LCD buffer too small");
-enum { LIVE, MENU, BANDS, TUNE, EDIT, OPTIONS, NOTES, PINS, JOURNAL, LIBRARY, CARD, DISPLAY };
+enum { LIVE, MENU, BANDS, TUNE, EDIT, OPTIONS, NOTES, PINS, JOURNAL, LIBRARY, CARD, DISPLAY, DETECTORS };
+enum { DET_NONE=-1, DET_WIFI, DET_BT, DET_IOT, DET_MIC, DET_RADIO, DET_CELL,
+       DET_REMOTE, DET_CAMERA, DET_GNSS, DET_DJI, DET_AUTO, DET_COUNT };
+static int detector=DET_NONE;
+static void det_sample(void);
+static void det_before_sweep(void);
+static void det_action(int key);
+static void det_enter(int profile, int parent);
+static bool det_back(void);
+static const char *det_name(int profile);
+static void det_strip(void);
 enum { SURVEY, DETAIL, HUNT, WATCH };
 // STM32F303xC core-coupled RAM is CPU-only. Never pass these arrays to DMA.
 #ifdef __arm__
@@ -100,6 +111,7 @@ static void fpv_measure(bool reset);
 static void fpv_touch(int x,int y);
 static void fpv_enter(void);
 static void fpv_strip(void);
+static void recon_load_settings(void);
 
 static int limit(int v, int low, int high)
 {
@@ -164,10 +176,12 @@ void recon_boot(void)
   for(strip=210;strip<270;strip+=STRIP) {
     memset(pixels,0,480*STRIP*sizeof(pixel_t));
     label(170,210,"ReconSA",WHITE,2);
-    label(170,250,"ZS406  /  V2.2",DIM,1);
+    label(170,250,"ZS406  /  V2.3",DIM,1);
     ili9341_bulk(0,strip,480,STRIP);
   }
   chThdSleepMilliseconds(420);
+  recon_enable(true);
+  recon_load_settings();
 }
 
 bool recon_active(void)
@@ -179,6 +193,11 @@ bool recon_active(void)
     IS_TRACES_ENABLED(TRACE_ACTUAL_FLAG) && !setting.stored[0] &&
     !setting.subtract[0] && !setting.normalized[0] &&
     !(sweep_mode & (SWEEP_SELFTEST|SWEEP_CALIBRATE|SWEEP_CALIBRATE_HARMONIC|SWEEP_REMOTE));
+}
+
+bool recon_detector_active(void)
+{
+  return detector!=DET_NONE && recon_active();
 }
 
 void recon_enable(bool enable)
@@ -215,6 +234,7 @@ static int ypos(int level)
 
 void recon_sample(void)
 {
+  if(detector!=DET_NONE){det_sample();return;}
   int n=sweep_points;
   if (n<2 || n>POINTS_COUNT) return;
   if (n!=count || start_hz!=getFrequency(0) || stop_hz!=getFrequency(n-1)) {
@@ -371,7 +391,7 @@ static const recon_band_t *band(int i)
 // Eight visible items: four pairs in landscape, eight single rows in portrait.
 static int list_size(void)
 {
-  return panel==BANDS?32:panel==JOURNAL?SLOTS+2:0;
+  return panel==BANDS?32:panel==JOURNAL?SLOTS+2:panel==MENU?10:panel==DETECTORS?DET_COUNT:0;
 }
 
 static void scroll_to(int top)
@@ -400,6 +420,7 @@ bool recon_swipe(int dy)
 static const char *list_hint(void)
 {
   if(panel==JOURNAL)return "Swipe / wheel   MHz / peak dBm";
+  if(panel==MENU || panel==DETECTORS)return "Swipe or turn wheel to scroll";
   if(list_top>=24)return regions[region];
   if(list_top<=20 && list_top+7>=17)return "* Reduced accuracy >5.4 GHz";
   return "Swipe or turn wheel to scroll";
@@ -413,6 +434,17 @@ static void scroll_track(void)
   rect(x,top+list_top*h/size,4,8*h/size,FOCUS);
 }
 
+static void set_recon_range(freq_t a,freq_t b)
+{
+  if(a>=setting.frequency1) {
+    set_sweep_frequency(ST_STOP,b);
+    set_sweep_frequency(ST_START,a);
+  } else {
+    set_sweep_frequency(ST_START,a);
+    set_sweep_frequency(ST_STOP,b);
+  }
+}
+
 static void tune(freq_t a,freq_t b)
 {
   if (a<START_MIN || b>STOP_MAX || b<=a || b-a<1000) {
@@ -423,13 +455,7 @@ static void tune(freq_t a,freq_t b)
   if(view!=HUNT && view!=WATCH && !fpv && (panel==BANDS || panel==EDIT || panel==NOTES || panel==DISPLAY)){
     previous_a=setting.frequency0;previous_b=setting.frequency1;
   }
-  if (a>=setting.frequency1) {
-    set_sweep_frequency(ST_STOP,b);
-    set_sweep_frequency(ST_START,a);
-  } else {
-    set_sweep_frequency(ST_START,a);
-    set_sweep_frequency(ST_STOP,b);
-  }
+  set_recon_range(a,b);
   sweep_mode|=SWEEP_ENABLE;
   recon_enable(true);
 }
@@ -467,10 +493,11 @@ void recon_back(void)
   full=repaint=true;
   if(screen_lock){screen_lock=false;return;}
   if(nav>=0){nav=-1;return;}
+  if(det_back())return;
   if(panel==EDIT)show(TUNE);
   else if(panel==DISPLAY)show(OPTIONS);
   else if(panel==LIBRARY)show(CARD);
-  else if(panel==OPTIONS || panel==PINS || panel==JOURNAL || panel==CARD)show(MENU);
+  else if(panel==OPTIONS || panel==PINS || panel==JOURNAL || panel==CARD || panel==DETECTORS)show(MENU);
   else if(panel)show(LIVE);
   else if(fpv)fpv_touch(420,300);
   else if(view!=SURVEY)return_home();
@@ -484,9 +511,10 @@ bool recon_press(void)
   message=NULL;
   if(panel==LIVE) {
     full=true;
-    if(nav<0){nav=fpv || view!=SURVEY?0:3;return false;}
+    if(nav<0){nav=fpv || detector!=DET_NONE || view!=SURVEY?0:3;return false;}
     int key=nav;nav=-1;
-    if(key<4)recon_touch(60+120*key,300);
+    if(detector!=DET_NONE)det_action(key);
+    else if(key<4)recon_touch(60+120*key,300);
     else if(key==4)recon_touch(200,12);
     else if(fpv)fpv_touch(key==5?400:30+(key-6)*60,key==5?184:230);
     else if(key<8)recon_touch(key==5?60:key==6?220:400,180);
@@ -523,7 +551,7 @@ void recon_jog(int step)
 {
   if(screen_lock)return;
   if(nav>=0){
-    int n=fpv?14:view!=SURVEY || display>=3?5:waterfall?8:11;
+    int n=detector!=DET_NONE?5:fpv?14:view!=SURVEY || display>=3?5:waterfall?8:11;
     nav=(nav+n+(step>0?1:-1))%n;
     full=repaint=true;return;
   }
@@ -542,7 +570,7 @@ void recon_jog(int step)
     if(!repaint && !full)last_choice=choice;
     choice=(choice+n+(step>0?1:-1))%n;repaint=true;return;
   }
-  if (!count || view==WATCH || view==HUNT) return;
+  if (detector!=DET_NONE || !count || view==WATCH || view==HUNT) return;
   cursor=limit(cursor+step,first,count-1);
   locked=repaint=true;
   if(fpv)fpv_measure(false);
@@ -564,6 +592,10 @@ void recon_touch(int x,int y)
       recon_back();return;
     } else choice=panel==TUNE?(y-56)/66:(y-56)/66*2+x/240;
     recon_press();return;
+  }
+  if(detector!=DET_NONE){
+    if(y>=280)det_action(x/96);
+    return;
   }
   if(fpv && y>=173){fpv_touch(x,y);return;}
   if(y>=280) {
@@ -648,7 +680,7 @@ static void panel_strip(void)
     return;
   }
   if(strip<56) {
-    const char *title=panel==MENU?"ReconSA 2.2":panel==DISPLAY?"Display":panel==TUNE?"Tune / MHz":panel==OPTIONS?"Settings":
+    const char *title=panel==MENU?"ReconSA 2.3":panel==DETECTORS?"Detectors":panel==DISPLAY?"Display":panel==TUNE?"Tune / MHz":panel==OPTIONS?"Settings":
       panel==PINS?"Favorites":panel==JOURNAL?"Journal":panel==CARD?"MicroSD":
       panel==NOTES?"Signal tools":panel==LIBRARY?"History":"Bands / MHz";
     emblem(10,7,3);label(62,4,title,GREEN,1);
@@ -694,6 +726,8 @@ static void panel_strip(void)
 
 #include "recon_field.inc"
 #include "recon_fpv.inc"
+#include "recon_detectors.inc"
+#include "recon_settings.inc"
 #include "recon_portrait.inc"
 
 static void wheel_overlay(void)
@@ -727,6 +761,7 @@ static void render_strip(void)
 {
   char s[24];
   if(panel){panel_strip();return;}
+  if(detector!=DET_NONE){det_strip();return;}
   if(fpv && (strip>=280 || (count && strip>=172))){fpv_strip();return;}
   if (strip>=280) {
     const char *buttons[]={"Bands","Tune",display==0?"Spectrum":display==1?"Waterfall":"Hybrid","Menu"};
@@ -858,7 +893,7 @@ static int control_row(int key)
 bool recon_draw(void)
 {
   if (!recon_active()) return false;
-  if (count && (count!=sweep_points || start_hz!=getFrequency(0) ||
+  if (detector==DET_NONE && count && (count!=sweep_points || start_hz!=getFrequency(0) ||
                 stop_hz!=getFrequency(count-1))) recon_enable(true);
   if (repaint || (redraw_request&REDRAW_AREA)) {
     ili9341_bulk_finish();
@@ -880,7 +915,7 @@ bool recon_draw(void)
       }
       render_strip();
       if(list_size())scroll_track();
-      wheel_overlay();
+      if(detector==DET_NONE || panel)wheel_overlay();
       ili9341_bulk_continue(0,strip,480,STRIP);
     }
     ili9341_bulk_finish();

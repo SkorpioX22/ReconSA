@@ -269,6 +269,8 @@ void recon_sample(void);
 void recon_before_sweep(void);
 bool recon_draw(void);
 bool recon_active(void);
+bool recon_detector_active(void);
+void recon_save_settings(void);
 void recon_enable(bool enable);
 void recon_jog(int step);
 void recon_touch(int x, int y);

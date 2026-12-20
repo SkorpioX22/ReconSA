@@ -30,26 +30,39 @@ static unsigned ticks;
 #define rtc_get_tr_bin() 0x000c1e00u
 #define rtc_get_dr_bin() 0x001a0c11u
 #define lcd_setBrightness(b) ((void)(b))
-#define set_sweep_time_us(n) ((void)(n))
+#define set_sweep_time_us(n) (setting.sweep_time_us=(n))
 #define set_RBW(n) (setting.rbw_x10=(n))
 #define __USE_SD_CARD__
-typedef unsigned UINT,FSIZE_t,BYTE;
-enum {FR_OK,FA_READ,FA_WRITE,FA_OPEN_APPEND=4,FA_OPEN_EXISTING=8,FA_CREATE_NEW=16};
+typedef unsigned UINT,FSIZE_t,BYTE,FRESULT;
+enum {FR_OK,FA_READ,FA_WRITE,FA_OPEN_APPEND=4,FA_OPEN_EXISTING=8,FA_CREATE_NEW=16,FR_NO_FILE=32,FA_CREATE_ALWAYS=64};
 static int inserted;
-static FILE *media[2],*handle;
+static FILE *media[5],*handle;
+static int cut_next_write;
+static int card_slot(const char *name){
+  if(!strcmp(name,"RSAP0.CFG"))return 2;
+  if(!strcmp(name,"RSAP1.CFG"))return 3;
+  if(!strcmp(name,"RSADET.CSV"))return 4;
+  return strstr(name,"PIN")!=NULL;
+}
 #define SD_Inserted() inserted
 #define f_mount(v,p,n) 0
 #define fs_file handle
 static int cardopen(const char *name,unsigned flags){
-  int id=strstr(name,"PIN")!=NULL;
+  int id=card_slot(name);
+  if(media[id] && (flags&FA_CREATE_ALWAYS)){fclose(media[id]);media[id]=NULL;}
   if(!media[id] && (flags&FA_WRITE))media[id]=tmpfile();
-  handle=media[id];if(!handle)return 1;
+  handle=media[id];if(!handle)return FR_NO_FILE;
   return fseek(handle,0,flags&FA_OPEN_APPEND?SEEK_END:SEEK_SET);
 }
 #define f_open(f,n,mode) cardopen(n,mode)
 #define f_close(f) fflush(f)
 #define f_lseek(f,n) fseek(f,n,SEEK_SET)
-#define f_write(f,s,n,p) ((*(p)=fwrite(s,1,n,f)),ferror(f))
+static int cardwrite(FILE *f,const void *s,UINT n,UINT *p){
+  if(cut_next_write){n/=2;cut_next_write=0;}
+  *p=fwrite(s,1,n,f);
+  return ferror(f);
+}
+#define f_write(f,s,n,p) cardwrite(f,s,n,p)
 #define f_read(f,s,n,p) ((*(p)=fread(s,1,n,f)),ferror(f))
 static unsigned size_of_file(FILE *f){long x=ftell(f);fseek(f,0,SEEK_END);unsigned n=ftell(f);fseek(f,x,SEEK_SET);return n;}
 #define f_size(f) size_of_file(f)
@@ -83,11 +96,12 @@ static unsigned size_of_file(FILE *f){long x=ftell(f);fseek(f,0,SEEK_END);unsign
 int hwid=3, sweep_mode=1, sweep_points=450, redraw_request;
 static struct {bool flip;} config;
 static uint16_t actual_rbw_x10=8500;
-struct {freq_t frequency0,frequency1;int rbw_x10,mode,multi_band,waterfall,level_meter,listen,measurement,unit,frequency_offset,
-stored[4],subtract[4],normalized[4],external_gain,extra_lna,actual_sweep_time_us;} setting;
+struct {freq_t frequency0,frequency1;uint32_t rbw_x10;int mode,multi_band,waterfall,level_meter,listen,measurement,unit,frequency_offset,
+ stored[4],subtract[4],normalized[4],external_gain,extra_lna,actual_sweep_time_us,sweep_time_us;} setting;
 float actual_t[450];
 uint16_t spi_buffer[2048], frame[320][480];
 void set_sweep_points(int n){sweep_points=n;}
+void recon_enable(bool enable);
 void toggle_sweep(void){sweep_mode^=SWEEP_ENABLE;}
 void set_sweep_frequency(int k,freq_t v){if(k==0)setting.frequency0=v;else setting.frequency1=v;}
 freq_t get_sweep_frequency(int k){return k==0?setting.frequency0:setting.frequency1;}
@@ -124,6 +138,17 @@ cat <<'EOF'
 static void snapshot(const char *name){
   FILE *file=fopen(name,"wb");assert(file);fwrite(frame,1,sizeof frame,file);fclose(file);
 }
+extern void recon_save_settings(void) __attribute__((weak));
+static void (*volatile save_settings)(void)=recon_save_settings;
+
+static void settings_power_cycle(void){
+  portrait=false;theme=FIELD;contrast=3;display=0;waterfall=false;
+  brightness=0;sensitivity=8;region=0;npins=nignored=0;bank=0;
+  setting.frequency0=5000000;setting.frequency1=900000000;
+  sweep_points=450;setting.rbw_x10=0;
+  recon_boot();
+}
+
 int main(void) {
   setting.frequency1=900000000;
   setting.actual_sweep_time_us=702000;
@@ -338,12 +363,149 @@ int main(void) {
   show(OPTIONS);recon_jog(-1);recon_jog(-1);recon_jog(-1);assert(recon_press() && !enabled);
   recon_enable(true);
   setting.waterfall=1;assert(!recon_draw());
+  setting.waterfall=0;
+  inserted=1;
+  settings_power_cycle();
+  show(DISPLAY);choice=4;recon_press();
+  choice=3;recon_press();
+  choice=7;recon_press();
+  show(OPTIONS);choice=0;recon_press();
+  show(OPTIONS);
+  choice=1;recon_press();
+  choice=2;recon_press();
+  choice=3;recon_press();
+  tune(430000000,450000000);
+  pin(433920000);
+  if(save_settings)save_settings();
+  settings_power_cycle();
+  assert(theme==DAYLIGHT && portrait && contrast==4);
+  assert(brightness==1 && sensitivity==10 && region==1);
+  assert(npins==1 && pins[0]==433920000);
+  assert(setting.frequency0==430000000 && setting.frequency1==450000000 && sweep_points==145);
+  focus(pins[0],HUNT);
+  if(save_settings)save_settings();
+  settings_power_cycle();
+  assert(view==SURVEY && setting.frequency0==430000000 && setting.frequency1==450000000);
+  theme=NIGHT_OPS;
+  cut_next_write=1;
+  if(save_settings)save_settings();
+  settings_power_cycle();
+  assert(theme==DAYLIGHT);
+  theme=TERMINAL;
+  if(save_settings)save_settings();
+  settings_power_cycle();
+  assert(theme==TERMINAL);
+  fpv_enter();
+  recon_sample();
+  fpv_touch(30,300);
+  if(save_settings)save_settings();
+  settings_power_cycle();
+  assert(fpv && bank==1 && setting.frequency0==5300000000ULL);
+  fpv_touch(420,300);
+  assert(!fpv && setting.frequency0==430000000 && sweep_points==145);
+  inserted=0;
+  settings_power_cycle();
+  assert(theme==FIELD && !portrait);
+  theme=NIGHT;
+  if(save_settings)save_settings();
+  inserted=1;
+  if(save_settings)save_settings();
+  settings_power_cycle();
+  assert(theme==NIGHT && !fpv);
+  puts("PASS: SD settings cold boot, no-card boot, Hunt isolation, and short-write recovery");
+  theme=FIELD;
+  inserted=1;
+  show(MENU);scroll_to(2);choice=6;recon_press();
+  assert(detector==DET_DJI && panel==LIVE);
+  assert(det_level()==DET_INCONCLUSIVE);
+  det_action(0); // All bands -> OcuSync 2.0.
+  det_action(1); // Learn the local background.
+  for(int i=0;i<24;i++){
+    recon_before_sweep();
+    for(int j=0;j<sweep_points;j++)actual_t[j]=-95;
+    recon_sample();
+  }
+  assert(det_level()==DET_QUIET && recon_draw());
+  for(int i=0;i<12;i++){
+    recon_before_sweep();
+    for(int j=0;j<sweep_points;j++)actual_t[j]=-95;
+    actual_t[50]=-45; // A strong single-bin carrier does not score high.
+    recon_sample();
+  }
+  assert(det_level()==DET_LOW);
+  det_action(3); // Enable SD event logging.
+  for(int i=0;i<24;i++){
+    recon_before_sweep();
+    for(int j=40;j<90;j++)actual_t[j]=-55;
+    recon_sample();
+  }
+  assert(det_level()==DET_HIGH && recon_draw());
+  assert(media[4] && size_of_file(media[4])>30);
+  portrait=true;full=repaint=true;assert(recon_draw());
+  snapshot("dji-portrait.raw");
+  portrait=false;full=repaint=true;assert(recon_draw());
+  snapshot("dji.raw");
+  unsigned first_event_size=size_of_file(media[4]);
+  for(int i=0;i<16;i++){
+    recon_before_sweep();
+    for(int j=0;j<sweep_points;j++)actual_t[j]=-95;
+    recon_sample();
+  }
+  assert(det_level()==DET_QUIET);
+  ticks+=S2ST(11);
+  for(int i=0;i<24;i++){
+    recon_before_sweep();
+    for(int j=40;j<90;j++)actual_t[j]=-55;
+    recon_sample();
+  }
+  assert(size_of_file(media[4])>first_event_size);
+  for(int i=0;i<12;i++){
+    recon_before_sweep();
+    for(int j=0;j<sweep_points;j++)actual_t[j]=-18;
+    recon_sample();
+  }
+  assert(det_level()==DET_INCONCLUSIVE);
+  recon_back();assert(detector==DET_NONE && panel==MENU);
+  test_max=5400000000ULL;
+  scroll_to(2);choice=6;recon_press();
+  assert(detector==DET_DJI && !det_available(DET_DJI,2));
+  for(int i=0;i<8;i++)det_action(0);
+  assert(det_band<2);
+  recon_back();test_max=6400000000ULL;
+  scroll_to(2);choice=7;recon_press();assert(panel==DETECTORS);
+  assert(recon_draw());snapshot("detectors.raw");
+  for(int i=0;i<DET_DJI;i++){
+    scroll_to(i);choice=i-list_top;recon_press();
+    assert(detector==i);
+    if(i==DET_WIFI){
+      for(int sweep=0;sweep<16;sweep++){
+        recon_before_sweep();
+        for(int j=0;j<sweep_points;j++){
+          freq_t hz=getFrequency(j);
+          bool primary=hz>=2405000000ULL && hz<=2419000000ULL;
+          bool secondary=hz>=2457000000ULL && hz<=2466000000ULL && sweep%4!=0;
+          actual_t[j]=primary?-49-sweep%9:secondary?-65:-96;
+        }
+        recon_sample();
+      }
+      assert(det_wifi[0]>det_wifi[2] && det_wifi[2]>det_wifi[1] && recon_draw());
+      snapshot("wifi.raw");
+    } else {
+      recon_before_sweep();recon_sample();assert(recon_draw());
+    }
+    recon_back();assert(panel==DETECTORS);
+  }
+  scroll_to(3);choice=7;recon_press();assert(detector==DET_AUTO);
+  for(int i=0;i<30;i++){recon_before_sweep();recon_sample();}
+  assert(det_auto_index>0);
+  recon_back();
+  assert(detector==DET_NONE && setting.frequency0==5000000 && setting.frequency1==900000000);
+  puts("PASS: detector navigation, DJI baseline/likelihood, overloaded input, logging, portrait and auto survey");
   puts("PASS: Braille, bounds, DC rejection, 5 sweep sizes, peaks, timing, baseline, marker, waterfall wrap, menu, band, tune, invalid entry, jog, advanced, inspect, hunt, adaptive watch, simulated SD, CSV review, pin restore");
 }
 EOF
 } | gcc -Wall -Wextra -fsanitize=address,undefined -no-pie -O1 -g -I"$repo" -x c -o test-survey -
 ./test-survey
-
 if [[ -n "$output" ]]; then
   cp -- ./*.raw "$output/"
 fi

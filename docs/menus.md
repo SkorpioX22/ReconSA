@@ -1,6 +1,18 @@
 # Menu pictures
 
-These host renders come from the 2.2 C renderer and use synthetic sweep data. They are not photos or RF measurements.
+These host renders come from the 2.3 firmware renderer and use synthetic sweep data. They are not photos or RF measurements.
+
+## Detectors
+
+| DJI Recon · landscape | Wi-Fi Survey · 2.4 GHz |
+| --- | --- |
+| ![DJI compatibility meter, band levels and activity history](images/dji.png) | ![Wi-Fi active-bin percentages for channels 1, 6 and 11](images/wifi.png) |
+
+| Detector menu | DJI Recon · portrait |
+| --- | --- |
+| ![Detector list in landscape](images/detectors.png) | ![Portrait DJI likelihood meter with five controls](images/portrait-dji.png) |
+
+Scroll down in **Menu** for **DJI Recon** or **Detectors**. Use **Learn** to capture a local background; **Log** appends events to `RSADET.CSV`. The DJI meter rates compatibility and cannot identify a transmitter.
 
 ## Survey
 
@@ -14,7 +26,7 @@ Tap **Menu** to open ReconSA controls. Use the touch screen or jog-wheel navigat
 | --- | --- |
 | ![Main menu options](images/menu.png) | ![Band presets after scrolling](images/bands-scrolled.png) |
 
-Swipe or jog past the visible list edge to move through Bands and Journal.
+Swipe or jog past the visible list edge to move through the main menu, Detectors, Bands, and Journal.
 
 ## Settings and Display
 

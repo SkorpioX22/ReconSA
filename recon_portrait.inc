@@ -17,6 +17,7 @@ void recon_map_touch(int *tx,int *ty)
     return;
   }
   if(y>=428){*ty=300;return;}
+  if(detector!=DET_NONE){*ty=100;return;}
   if(y<64){*ty=12;return;}
   if(y<296 || (!fpv && display>=3)){
     *tx=LEFT+limit(x-LEFT,0,280)*(RIGHT-LEFT)/280;
@@ -48,7 +49,7 @@ static void portrait_panel(void)
     return;
   }
   if(strip<64){
-    static const char *const titles[]={"","ReconSA 2.2","Bands / MHz","Tune / MHz","","Settings","Signal tools","Favorites","Journal","History","MicroSD","Display"};
+    static const char *const titles[]={"","ReconSA 2.3","Bands / MHz","Tune / MHz","","Settings","Signal tools","Favorites","Journal","History","MicroSD","Display","Detectors"};
     label(8,10,titles[panel],WHITE,1);
     if(list_size()){
       rect(144,0,94,34,SURFACE);
@@ -143,6 +144,7 @@ static void portrait_strip(void)
 {
   char s[40];
   if(panel){portrait_panel();return;}
+  if(detector!=DET_NONE){det_strip();return;}
   if(strip>=428){portrait_footer();return;}
   if(strip<64){
     emblem(6,8,2);

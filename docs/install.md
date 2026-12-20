@@ -1,14 +1,44 @@
-# Installation and recovery
+# Install or recover ReconSA
 
-ReconSA 2.2 is experimental firmware for the **tinySA Ultra+ ZS406 V0.4.6**. Confirm the exact revision before using it. If you cannot confirm it, keep the existing firmware.
+Use this preview only on a **tinySA Ultra+ ZS406 V0.4.6**. Check the board revision from your existing device information or purchase documentation; the USB DFU device name alone does not identify the board. If you cannot confirm the revision, keep the installed firmware.
 
-1. Run the stock self-test first and record its result. Keep a copy of any settings or calibration data you need. Save a verified stock image for your model before flashing. Keep any device backup private.
-2. Get the 2.2 `.bin` and checksum from the same [GitHub release](https://github.com/SkorpioX22/ReconSA/releases/tag/v2.2). Check the file with `sha256sum` on Linux or `Get-FileHash` in PowerShell.
-3. Follow the [official tinySA Ultra/Ultra+ firmware update guide](https://tinysa.org/wiki/pmwiki.php?n=Main.UpdatingTheFirmware) for its USB `.bin` method, selecting the ReconSA file. To enter DFU on an Ultra, power off, hold the jog wheel inward and power on. The screen stays black in DFU. Confirm the computer detects the intended device before writing; keep USB and power connected until the updater finishes.
-4. Power-cycle normally. Check the firmware version and rerun the self-test. Compare it with the result you recorded before updating.
+## 1. Prepare
 
-## If the instrument does not boot
+1. Run the stock self-test and record its results for comparison.
+2. Get a verified [stock tinySA Ultra/Ultra+ image](https://tinysa.org/wiki/pmwiki.php?n=Main.UpdatingTheFirmware) for your exact unit. Back up configuration or calibration data you cannot recreate. Keep device backups private.
+3. Download `ReconSA-ZS406-2.3.bin` and `SHA256SUMS.txt` from the [same GitHub release](https://github.com/SkorpioX22/ReconSA/releases/tag/v2.3). Compare the hash with the entry for the `.bin`:
 
-Power off and use the same jog-wheel procedure to re-enter DFU. If the computer does not detect DFU, check the data cable, USB port and driver using the official guide. Recover with verified stock firmware that matches the exact instrument, or restore a verified backup from **that same device** using the method that made it. Never restore another instrument's backup.
+   - **PowerShell:** `Get-FileHash .\ReconSA-ZS406-2.3.bin -Algorithm SHA256`
+   - **Linux:** `sha256sum ReconSA-ZS406-2.3.bin`
+   - **macOS:** `shasum -a 256 ReconSA-ZS406-2.3.bin`
 
-ReconSA 2.2 installation and rollback have not been exercised on hardware. The release has no bundled flasher, stock image, or device backup.
+## 2. Enter DFU and flash
+
+1. Use a USB **data** cable. Switch the tinySA off, press and hold the jog wheel inward, then power it on. Release the wheel. The display stays black in DFU mode.
+2. Use **one** of the following methods:
+
+   **Windows GUI:** In [tinySA-App](https://tinysa.org/wiki/pmwiki.php?n=Main.TinySAApp#firmware), open **Tools → Firmware update**, browse to the downloaded `.bin`, upload it, and click **Leave DFU** after success. Refer to the linked guide if the DFU driver is missing.
+
+   **Windows, Linux or macOS CLI:** Install [dfu-util](https://dfu-util.sourceforge.net/). Run `dfu-util -l` first. Proceed only if the intended device appears as STM32 DFU `0483:df11`, `alt=0`, with **Internal Flash**. Disconnect other DFU devices. From the folder containing the downloaded `.bin`, run:
+
+   ```sh
+   dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D ReconSA-ZS406-2.3.bin
+   ```
+
+   Wait for a successful upload or download result before disconnecting or switching the device off. Use the application image above; do not select a mass erase or write a full flash dump.
+
+## 3. Verify the first boot
+
+1. Power off and on normally, without holding the wheel. Confirm the ReconSA 2.3 splash and repeat the self-test. If results differ, resolve that before relying on measurements.
+2. With a readable, writable microSD installed, change the theme or sweep range. Power-cycle with that card still inserted and confirm the change was restored.
+3. To try DJI Recon, scroll down in **Menu → DJI Recon**. Select **Learn** with the test transmitter off. On a completed baseline, compare the meter with the transmitter on and off. This is an RF activity comparison, not proof of device identity.
+
+## Recovery
+
+Power off, hold the jog wheel inward, and power on to re-enter DFU. If the computer cannot see it, try another data cable or USB port and follow the [official DFU recovery guide](https://tinysa.org/wiki/pmwiki.php?n=Main.UpdatingTheFirmware). Flash your verified stock image using the same application-only method, or restore a backup from **this same instrument** using the tool that made it. Never restore another device’s backup.
+
+The public release contains an application image, hashes, and source. It does not contain a bundled flasher, stock firmware, or device-specific backups. Hardware installation and rollback of 2.3 remain unverified.
+
+## Can I flash from a browser?
+
+ReconSA does not currently provide a web flasher. An HTTPS page could use [WebUSB](https://developer.mozilla.org/en-US/docs/Web/API/WebUSB_API) in desktop Chromium browsers to talk to the STM32 DfuSe bootloader. Windows may still need the WinUSB DFU driver. The shared STM32 USB ID and flash layout do not prove the board revision, so any future web installer must require explicit board confirmation. Use the USB methods above today.

@@ -167,6 +167,10 @@ static THD_FUNCTION(Thread1, arg)
     } else
 #endif
     if (sweep_mode&(SWEEP_ENABLE|SWEEP_ONCE)) {
+#ifdef TINYSA4
+      // Detector hops are temporary. Keep the last normal stock boot backup.
+      if (!recon_detector_active()) {
+#endif
       backup_t b;
       b.data.frequency0 = setting.frequency0;
       b.data.frequency1 = setting.frequency1;
@@ -205,6 +209,9 @@ static THD_FUNCTION(Thread1, arg)
       int i = USED_BACKUP_SIZE;
       while (i--)
         *t++ = *f++;
+#ifdef TINYSA4
+      }
+#endif
 
 #ifdef __LISTEN__
       if (setting.listen && markers[active_marker].enabled == M_ENABLED) {
@@ -306,6 +313,9 @@ static THD_FUNCTION(Thread1, arg)
       ui_process();
       sweep_mode&=~SWEEP_UI_MODE;
     }
+#ifdef TINYSA4
+    if (recon_active()) recon_save_settings();
+#endif
     // Process collected data, calculate trace coordinates and plot only if scan
     // completed
     if (completed
@@ -3439,7 +3449,6 @@ int main(void)
 #ifdef TINYSA4
   if (!reset_state && hwid == 3) {
     recon_boot();
-    recon_enable(true);
   }
 #endif
   chThdCreateStatic(waThread1, sizeof(waThread1), NORMALPRIO-1, Thread1, NULL);

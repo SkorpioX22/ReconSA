@@ -144,6 +144,7 @@ static void focus(freq_t hz,int mode)
 
 void recon_before_sweep(void)
 {
+  if(detector!=DET_NONE){det_before_sweep();return;}
   if(view==WATCH && advance && npins && !panel) {
     advance=false;
     watch_index=(watch_index+1)%npins;
@@ -287,7 +288,7 @@ static void action(void)
   if(choice==8){recon_back();return;}
   switch(panel) {
     case MENU:
-      switch(choice) {
+      switch(list_top+choice) {
         case 0:if(count){locked=true;view=DETAIL;show(LIVE);}else message="Wait for a sweep";break;
         case 1:if(count)focus(getFrequency(cursor),HUNT);else message="Wait for a sweep";break;
         case 2:show(PINS);break;
@@ -296,7 +297,12 @@ static void action(void)
         case 5:show(CARD);break;
         case 6:show(OPTIONS);break;
         case 7:fpv_enter();break;
+        case 8:det_enter(DET_DJI,MENU);break;
+        case 9:show(DETECTORS);break;
       }break;
+    case DETECTORS:
+      if(list_top+choice<DET_COUNT)det_enter(list_top+choice,DETECTORS);
+      break;
     case OPTIONS:
       switch(choice) {
         case 0:set_sweep_points(sweep_points==450?145:sweep_points==145?290:450);
@@ -371,7 +377,7 @@ static void action(void)
 static void draw_extra(void)
 {
   int r=portrait?(strip-64)/52:(strip-56)/66,y=portrait?64+r*52:56+r*66;
-  const char *menu[]={"Inspect marker","Hunt marker","Pins / Watch","Journal","Learn 8 sweeps","MicroSD","Settings","FPV Recon"};
+  const char *menu[]={"Inspect marker","Hunt marker","Pins / Watch","Journal","Learn 8 sweeps","MicroSD","Settings","FPV Recon","DJI Recon","Detectors"};
   const char *tools[]={"Zoom 2x","Zoom 5x","Zoom 10x","Ignore peak","Pin / unpin","Follow peak","Save sample","Survey"};
   const char *storage[]={logging?"Stop logging":"Log every 10s","Review CSV","Save pins","Load pins","Save sample","Favorites","Clear SD error","Menu"};
   const char *opts[]={"Points","Threshold","Region","Brightness","Clear ignores","Auto RBW / time","Advanced (stock)","Display / range"};
@@ -379,7 +385,8 @@ static void draw_extra(void)
     int i=portrait?r:r*2+k,x=k*240;
     char s[40],f[20];
     const char *t="";
-    if(panel==MENU)t=menu[i];
+    if(panel==MENU)t=menu[list_top+i];
+    else if(panel==DETECTORS)t=det_name(list_top+i);
     else if(panel==NOTES)t=tools[i];
     else if(panel==DISPLAY){
       const char *items[]={"Hybrid","Full spectrum","Full waterfall",contrast==2?"Contrast: high":contrast==3?"Contrast: normal":"Contrast: low",

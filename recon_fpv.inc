@@ -23,7 +23,7 @@ static void fpv_enter(void)
   set_sweep_points(450);
   tune(5300000000ULL,6000000000ULL);
   set_RBW(0);
-  bank=0;fpv=true;peak_hold=false;fpv_resume=-1;
+  fpv=true;peak_hold=false;fpv_resume=-1;
   show(LIVE);
 }
 

@@ -1,14 +1,24 @@
-# ReconSA 2.2
+# ReconSA 2.3
 
-ReconSA is an unofficial tinySA firmware fork with a survey display for the **tinySA Ultra+ ZS406 V0.4.6**. It adds a spectrum and waterfall view, band presets, peak inspection, saved frequencies, and optional SD logging. The stock analyzer interface remains available.
+ReconSA is unofficial, receive-focused firmware for the **tinySA Ultra+ ZS406 V0.4.6**. It adds a survey and waterfall, analog FPV channel meters, and ten RF detector profiles. The stock analyzer interface remains available.
 
-**2.2 is a preview (December 18, 2026).** The firmware builds and the host tests pass, but 2.2 has not been installed or tested on the target instrument. No other hardware revision is verified.
+**2.3 is a preview.** The firmware builds and host tests pass. This build has not been flashed or tested on the target instrument.
 
-| Main menu · host render | Bands · host render |
+**[Download 2.3 preview](https://github.com/SkorpioX22/ReconSA/releases/tag/v2.3)** · **[Install and recover](docs/install.md)** · [Compatibility](docs/compatibility.md)
+
+![ReconSA 2.3 DJI Recon dashboard in landscape and portrait using synthetic data](docs/images/reconsa-2.3-cover.png)
+
+| Survey and waterfall | Detector menu |
 | --- | --- |
-| ![ReconSA main menu](docs/images/menu.png) | ![ReconSA Bands menu](docs/images/bands.png) |
+| ![Landscape spectrum, waterfall and ranked peaks](docs/images/survey.png) | ![Menu showing the Wi-Fi, Bluetooth and other RF detector profiles](docs/images/detectors.png) |
 
-See [menu pictures](docs/menus.md), [compatibility and known limitations](docs/compatibility.md), and [installation and recovery](docs/install.md).
+See the [full screenshot gallery](docs/menus.md). All screens are firmware host renders using synthetic data.
+
+## What’s new
+
+- **DJI Recon:** compares activity in model-dependent 2.4, 5.1, and 5.8 GHz windows to a learned local background. The likelihood meter rates RF compatibility. Even **High** cannot identify a drone or rule out Wi-Fi.
+- **Detectors:** Wi-Fi, Bluetooth, LoRa/IoT, wireless microphones, walkie-talkies, cellular, remote controls, wireless cameras, and GNSS interference. Auto Survey samples one supported window per detector.
+- **microSD:** settings restore after a power cycle, with an alternate copy if a write is interrupted. Optional detector logs go to `RSADET.CSV`.
 
 ## Build and test
 
@@ -17,10 +27,12 @@ Use Linux or WSL with Git, GNU Make, and [Arm GNU Toolchain 11.3.Rel1](https://d
 ```sh
 git clone --recurse-submodules https://github.com/SkorpioX22/ReconSA.git
 cd ReconSA
-SOURCE_DATE_EPOCH=1797552000 make -j4 TARGET=F303 VERSION=ReconSA_2.2-bc116a4
+git checkout v2.3
+git submodule update --init --recursive
+SOURCE_DATE_EPOCH=1797724800 make -j4 TARGET=F303 VERSION=ReconSA_2.3-bc116a4
 ```
 
-The build writes `build/tinySA4.bin` and `build/tinySA4.elf`. The release build fixes the embedded build timestamp to 2026-12-18 00:00 UTC. If working from the release's complete source archive, ChibiOS is already included; run the build command from the extracted directory.
+The build writes `build/tinySA4.bin` and `build/tinySA4.elf`. The release build fixes the embedded timestamp. If using the release’s complete source archive, ChibiOS is already included; run only the `make` command from the extracted directory.
 
 To run host assertions with AddressSanitizer and UndefinedBehaviorSanitizer, install native GCC and run:
 
@@ -28,7 +40,7 @@ To run host assertions with AddressSanitizer and UndefinedBehaviorSanitizer, ins
 bash tests/test-survey.sh
 ```
 
-The test uses synthetic sweeps, emulated controls, and temporary files in place of an SD card. It covers peak selection, sweep sizes, menu navigation, portrait rotation, waterfall wrap, frequency entry, and pin/log handling. To regenerate the pictures, install Pillow and run:
+The test uses synthetic sweeps, emulated controls, and temporary files in place of an SD card. It covers the original survey, detector navigation and DJI scoring, microSD boot restore, and interrupted settings writes. To regenerate the pictures, install Pillow and run:
 
 ```sh
 bash tests/test-survey.sh frames
