@@ -41,4 +41,4 @@ The public release contains an application image, hashes, and source. It does no
 
 ## Can I flash from a browser?
 
-ReconSA does not currently provide a web flasher. An HTTPS page could use [WebUSB](https://developer.mozilla.org/en-US/docs/Web/API/WebUSB_API) in desktop Chromium browsers to talk to the STM32 DfuSe bootloader. Windows may still need the WinUSB DFU driver. The shared STM32 USB ID and flash layout do not prove the board revision, so any future web installer must require explicit board confirmation. Use the USB methods above today.
+The [GitHub Pages source](index.html) includes an illustrated walkthrough and an experimental [WebUSB](https://developer.mozilla.org/en-US/docs/Web/API/WebUSB_API) flasher. See the [README](../README.md#web-flasher-and-illustrated-dfu-guide) for Pages setup and local preview. Use desktop Chrome or Edge; Windows may need a WinUSB DFU driver. The shared STM32 USB ID and flash layout do not prove the board revision, so the site asks you to confirm it before writing. Browser flashing has not been validated on physical hardware; the manual USB methods above remain the fallback.

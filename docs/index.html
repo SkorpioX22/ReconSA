@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="An illustrated DFU walkthrough and browser installer for ReconSA on tinySA Ultra+ ZS406 V0.4.6.">
+  <meta name="color-scheme" content="dark light">
+  <title>ReconSA / Firmware bench</title>
+  <link rel="stylesheet" href="./flasher/bench.css">
+  <script type="module" src="./flasher/bench.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#install">Skip to web flasher</a>
+  <header class="mast wrap">
+    <a class="mark" href="#top"><span aria-hidden="true">⠗⠎⠁</span> ReconSA</a>
+    <nav aria-label="Site">
+      <a href="#guide">DFU guide</a>
+      <a href="#install">Flasher</a>
+      <a href="https://github.com/SkorpioX22/ReconSA">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <div class="intro wrap">
+      <p class="model">tinySA Ultra+ <span>ZS406 V0.4.6</span></p>
+      <h1>Firmware bench</h1>
+      <p>Put your tinySA in DFU mode, save its flash backup, then install ReconSA 2.3 over USB.</p>
+      <a class="text-link" href="#install">Already in DFU? Open the flasher</a>
+    </div>
+
+    <section class="guide wrap" id="guide" aria-labelledby="guide-title">
+      <figure class="instrument" data-phase="1">
+        <svg viewBox="0 0 600 428" role="img" aria-labelledby="unit-title unit-desc">
+          <title id="unit-title">Vector illustration of the tinySA Ultra+ ZS406</title>
+          <desc id="unit-desc">Front view with brass RF connectors on the left and two controls along the top. The power switch is to the left of the wider jog wheel. The highlighted control changes as you read.</desc>
+          <defs>
+            <linearGradient id="case" x2="0" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#425460"/><stop offset=".13" stop-color="#253540"/><stop offset="1" stop-color="#152029"/>
+            </linearGradient>
+            <linearGradient id="metal" x2="0" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#f2d589"/><stop offset=".44" stop-color="#a97e43"/><stop offset=".61" stop-color="#dbc082"/><stop offset="1" stop-color="#775731"/>
+            </linearGradient>
+            <pattern id="wheel-ridges" width="6" height="12" patternUnits="userSpaceOnUse">
+              <path d="M1 0v12" stroke="#647982" stroke-width="1.5"/>
+            </pattern>
+          </defs>
+          <path d="M31 82h538M31 338h538M70 65v285M548 65v285" stroke="#334957" stroke-dasharray="3 6" fill="none"/>
+          <path d="M89 122h-35l-8 7v17l8 7h35zm0 136h-35l-8 7v17l8 7h35z" fill="url(#metal)" stroke="#e0bd79"/>
+          <path d="M55 126v23m6-23v23m6-23v23m6-23v23m6-23v23m-24 113v23m6-23v23m6-23v23m6-23v23m6-23v23" stroke="#785831"/>
+          <path d="M105 76h407l23 17 8 25v180l-11 23-23 9H108l-20-11-9-20V105l9-19z" fill="url(#case)" stroke="#708691" stroke-width="2"/>
+          <path d="M102 96h417l12 13M93 307l17 12h399l17-13M108 84l14 13m374 0 17-13" fill="none" stroke="#607481"/>
+          <rect x="131" y="109" width="333" height="195" rx="8" fill="#101820" stroke="#091015" stroke-width="5"/>
+          <rect x="141" y="119" width="313" height="175" rx="3" fill="#080e13"/>
+          <path d="M142 120h312v24l-312 83z" fill="#b0d7e2" opacity=".045"/>
+          <g fill="#c7d5d7" font-size="13" font-family="system-ui,sans-serif" letter-spacing="1.5">
+            <text x="92" y="143">CAL</text><text x="94" y="278">RF</text>
+            <text x="476" y="279" font-size="16" letter-spacing="0">tinySA</text>
+            <text x="476" y="299">ULTRA+</text>
+          </g>
+          <path d="M359 78v-6h32v6M431 78v-6h48v6" fill="#090f14" stroke="#738693"/>
+          <g class="power-switch"><rect x="363" y="67" width="13" height="8" rx="2" fill="#91a8b2" stroke="#162731"/></g>
+          <g class="jog-wheel">
+            <path d="M433 74l5-8h32l7 8v3h-44z" fill="#1c292f" stroke="#7e959d"/>
+            <path d="M433 74l5-8h32l7 8v3h-44z" fill="url(#wheel-ridges)"/>
+          </g>
+          <g class="callout switch-callout">
+            <path d="M187 37h169l17 22" fill="none" stroke="#ffb779" stroke-width="2"/>
+            <circle cx="373" cy="63" r="3" fill="#ffb779"/>
+            <text x="188" y="29">POWER SWITCH</text>
+          </g>
+          <g class="callout wheel-callout">
+            <path d="M466 35h85m-96 1v20m-5-5 5 5 5-5" fill="none" stroke="#ffb779" stroke-width="2"/>
+            <text x="466" y="28">JOG WHEEL</text>
+          </g>
+          <g class="callout screen-callout">
+            <path d="M296 202v148l-22 24H112" fill="none" stroke="#ffb779" stroke-width="2"/>
+            <circle cx="296" cy="202" r="4" fill="#ffb779"/>
+            <text x="111" y="396">LCD STAYS BLACK</text>
+          </g>
+          <g class="callout cable-callout">
+            <path d="M419 376h93q36 0 52 29" fill="none" stroke="#72d4c4" stroke-width="5"/>
+            <rect x="387" y="364" width="39" height="23" rx="5" fill="#254850" stroke="#72d4c4"/>
+            <rect x="375" y="369" width="13" height="13" rx="3" fill="#9ab5ba"/>
+            <text x="204" y="381">USB-C DATA CABLE</text>
+          </g>
+        </svg>
+        <figcaption><span>ZS406 / front view</span><span class="plate-caption">Power off</span></figcaption>
+      </figure>
+
+      <div class="steps">
+        <h2 id="guide-title">Enter DFU mode</h2>
+        <ol>
+          <li id="power-off" data-step="1"><span class="step-no" aria-hidden="true">01</span><div><h3>Switch it off</h3><p>Use the power switch on the top edge, just to the left of the jog wheel.</p></div></li>
+          <li id="hold-jog" data-step="2"><span class="step-no" aria-hidden="true">02</span><div><h3>Press and hold the jog wheel</h3><p>Push the wheel straight inward like a button. Keep it held.</p></div></li>
+          <li id="power-on" data-step="3"><span class="step-no" aria-hidden="true">03</span><div><h3>Power on, then release</h3><p>With the wheel held, switch the unit on. Release the wheel. The screen should stay black; that’s normal in DFU.</p></div></li>
+          <li id="usb" data-step="4"><span class="step-no" aria-hidden="true">04</span><div><h3>Plug into your computer</h3><p>Connect a USB-C data cable. In the flasher, choose <strong>STM32 BOOTLOADER</strong> or the DFU device with ID <code>0483:df11</code>.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="install" class="install" aria-labelledby="install-title">
+      <div class="wrap install-grid">
+        <div class="install-intro">
+          <p class="model">ReconSA 2.3 <span>Preview</span></p>
+          <h2 id="install-title">Install ReconSA</h2>
+          <p>Desktop Chrome or Edge. On Windows, the STM32 DFU interface may need a WinUSB driver.</p>
+          <p>The firmware goes directly from this page to the device. Your backup is downloaded locally.</p>
+          <p><a href="https://github.com/SkorpioX22/ReconSA/blob/main/docs/install.md">USB installation &amp; recovery guide</a></p>
+        </div>
+
+        <div class="console" aria-labelledby="console-title">
+          <h3 id="console-title">USB session</h3>
+          <p id="support">Use an HTTPS or localhost page with desktop Chrome or Edge.</p>
+          <p class="warning">Experimental. Only for ZS406 V0.4.6. The shared DFU USB ID cannot tell board revisions apart.</p>
+          <label class="check"><input id="revision" type="checkbox" disabled> <span>I’ve checked that my board is <strong>ZS406 V0.4.6</strong>.</span></label>
+          <div class="actions">
+            <button type="button" id="connect" disabled>Connect DFU</button>
+            <button type="button" id="backup" disabled>Read flash backup</button>
+          </div>
+          <a id="save" download="ReconSA-before-flash.bin" hidden>Download 256 KiB backup</a>
+          <label class="check"><input id="saved" type="checkbox" disabled> <span>I saved the backup for this instrument.</span></label>
+          <button type="button" id="flash" class="primary" disabled>Flash ReconSA 2.3</button>
+          <noscript><p>JavaScript is required for USB flashing. Use the USB installation guide instead.</p></noscript>
+          <div class="telemetry">
+            <p role="status" id="status">Confirm your board revision to start.</p>
+            <progress id="progress" aria-label="Current operation progress" max="1" value="0" hidden></progress>
+          </div>
+          <details>
+            <summary>USB device missing or access denied?</summary>
+            <p>Check that the display is black, use a data-capable cable, and close other USB flashing apps. On Windows, follow the manual guide for the DFU driver. If a write fails, stay in DFU and use the recovery guide.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap foot">
+    <span>Unofficial tinySA firmware. Web flasher has not been validated on a physical unit.</span>
+    <a href="https://github.com/SkorpioX22/ReconSA/releases/tag/v2.3">Release files</a>
+  </footer>
+</body>
+</html>

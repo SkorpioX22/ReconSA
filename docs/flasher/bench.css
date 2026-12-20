@@ -1,0 +1,114 @@
+:root {
+  --shell: #12202c;
+  --panel: #192b37;
+  --line: #47616e;
+  --ink: #edf4f2;
+  --dim: #b4c7cc;
+  --signal: #8be0cf;
+  --action: #ffb779;
+  --paper: #eaf1ef;
+  --paper-ink: #162d38;
+  font: 17px/1.6 "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--shell);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+a { color: inherit; text-underline-offset: .22em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--action); outline-offset: 4px; }
+.wrap { width: min(1200px, calc(100% - 80px)); margin-inline: auto; }
+.skip { position: absolute; z-index: 5; top: .5rem; left: .5rem; padding: .6rem 1rem; background: var(--shell); }
+.skip:not(:focus) { clip-path: inset(50%); }
+.mast { display: flex; justify-content: space-between; gap: 1rem; align-items: center; min-height: 72px; border-bottom: 1px solid var(--line); }
+.mark { font: 650 18px/1.2 ui-monospace, Consolas, monospace; text-decoration: none; }
+.mark span { margin-right: .45rem; color: var(--signal); font-size: 1.35em; }
+.mast nav { display: flex; gap: clamp(.7rem, 3vw, 2rem); }
+.mast nav a { display: grid; align-items: center; min-height: 44px; font-size: .88rem; }
+
+.intro { padding-top: clamp(2.75rem, 7vw, 6rem); padding-bottom: clamp(2rem, 6vw, 4.2rem); }
+.model, figcaption, .step-no, code { font-family: ui-monospace, Consolas, monospace; }
+.model { margin: 0 0 .9rem; color: var(--dim); font-size: .82rem; }
+.model span { color: var(--signal); margin-left: .55em; }
+h1, h2, h3 { margin: 0; line-height: 1.05; }
+h1, .install h2 { font-weight: 630; letter-spacing: -.07em; }
+h1 { font-size: clamp(2.75rem, 9vw, 7.4rem); }
+.intro > p:not(.model) { max-width: 35rem; color: var(--dim); font-size: clamp(1rem, 2.4vw, 1.3rem); }
+.text-link { display: inline-flex; min-height: 44px; align-items: center; color: var(--signal); }
+
+.guide { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(2rem, 7vw, 6.5rem); align-items: start; padding-bottom: 3rem; }
+.instrument { position: sticky; top: 1.25rem; margin: 0; z-index: 1; background: #152632; border-top: 1px solid #658390; }
+.instrument svg { display: block; width: 100%; }
+figcaption { display: flex; justify-content: space-between; gap: .5rem; padding: .55rem .8rem; border-top: 1px solid var(--line); color: var(--dim); font-size: .72rem; }
+.plate-caption { color: var(--signal); text-align: right; }
+.callout { opacity: 0; transform: translateY(5px); transition: opacity .28s, transform .28s; }
+.callout text { fill: var(--action); font: 650 13px ui-monospace, Consolas, monospace; letter-spacing: .075em; }
+.instrument[data-phase="1"] .switch-callout,
+.instrument[data-phase="2"] .wheel-callout,
+.instrument[data-phase="3"] .screen-callout,
+.instrument[data-phase="4"] .cable-callout { opacity: 1; transform: translateY(0); }
+.power-switch, .jog-wheel { transition: transform .4s cubic-bezier(.25,.6,.32,1); }
+.instrument:is([data-phase="3"], [data-phase="4"]) .power-switch { transform: translateX(12px); }
+.instrument[data-phase="2"] .jog-wheel { transform: translateY(4px); }
+.steps h2 { font-size: clamp(1.55rem, 3.8vw, 2.65rem); letter-spacing: -.045em; }
+.steps ol { list-style: none; padding: 0; margin: 1.3rem 0 0; }
+.steps li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: .6rem; border-top: 1px solid var(--line); padding-block: 1.4rem; min-height: 165px; }
+.steps li:last-child { border-bottom: 1px solid var(--line); }
+.step-no { color: var(--signal); font-size: .76rem; }
+.steps h3 { font-size: clamp(1.08rem, 2.5vw, 1.45rem); }
+.steps p { margin: .6rem 0 0; color: var(--dim); }
+
+.install { background: var(--paper); color: var(--paper-ink); padding-block: clamp(2.5rem, 7vw, 6rem); }
+.install-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr); gap: clamp(2rem, 7vw, 6.5rem); align-items: start; }
+.install h2 { font-size: clamp(2.35rem, 5.8vw, 4.8rem); }
+.install .model { color: #3f5962; }
+.install .model span { color: #386456; }
+.install a:focus-visible { outline-color: #9f4f21; }
+.console { color: var(--ink); background: var(--panel); border-top: 4px solid #557d81; padding: clamp(1rem, 4vw, 2rem); }
+.console h3 { font-size: 1.42rem; }
+.console p, .console summary, .check { font-size: .9rem; }
+.console p { color: var(--dim); }
+.console .warning { color: var(--ink); }
+.check { display: flex; align-items: flex-start; gap: .68rem; padding-block: .55rem; cursor: pointer; }
+.check input { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; margin: .15rem 0 0; accent-color: var(--signal); }
+.actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: .7rem; }
+button { min-height: 44px; padding: .5rem .88rem; background: transparent; color: var(--ink); border: 1px solid #84a6af; border-radius: 3px; font: 600 .88rem/1.3 system-ui, sans-serif; cursor: pointer; }
+button:not(:disabled):hover { background: #294555; }
+button:disabled { border-color: #657c86; color: #a5b7bc; cursor: not-allowed; }
+button.primary:not(:disabled) { background: var(--signal); color: #102c2b; border-color: var(--signal); }
+button.primary:not(:disabled):hover { background: #b2edde; }
+#save { display: inline-flex; align-items: center; min-height: 44px; color: var(--signal); overflow-wrap: anywhere; }
+.telemetry { border-top: 1px solid #5a737e; margin-top: 1.1rem; min-height: 3rem; }
+.telemetry p { margin-block: .85rem .5rem; }
+.telemetry .bad { color: #ffc493; }
+progress { width: 100%; height: .6rem; accent-color: var(--signal); }
+details { margin-top: .7rem; }
+summary { cursor: pointer; padding-block: .5rem; }
+.foot { padding-block: 1.6rem; display: flex; justify-content: space-between; gap: .5rem 1.5rem; flex-wrap: wrap; color: var(--dim); font-size: .8rem; }
+
+@media (max-width: 780px) {
+  .wrap { width: calc(100% - 36px); }
+  .guide, .install-grid { grid-template-columns: 1fr; gap: 1.8rem; }
+  .instrument { top: 0; }
+  .instrument svg { max-height: min(45vh, 360px); margin-inline: auto; }
+  .steps li { min-height: 145px; }
+}
+
+@media (max-width: 430px) {
+  :root { font-size: 16px; }
+  .mast { min-height: 63px; gap: .35rem; }
+  .mast nav { gap: .55rem; }
+  .mast nav a { font-size: .78rem; }
+  .mark { font-size: .91rem; }
+  .mark span { margin-right: .2rem; }
+  .intro { padding-block: 2.2rem; }
+  .install-intro h2 { letter-spacing: -.05em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .callout, .power-switch, .jog-wheel { transition: none; }
+}
