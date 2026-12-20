@@ -16,7 +16,9 @@ See the [full screenshot gallery](docs/menus.md). All screens are firmware host 
 
 ## Web flasher and illustrated DFU guide
 
-The GitHub Pages site lives in [`docs/`](docs/index.html). Enable it in **Settings → Pages → Deploy from a branch → `main` → `/docs`**. Once deployed, open `https://skorpiox22.github.io/ReconSA/` in desktop Chrome or Edge. For a local preview, run `python -m http.server 8000 --directory docs` and open `http://localhost:8000/`.
+**[Open the live web flasher](https://skorpiox22.github.io/ReconSA/#install)** in desktop Chrome or Edge. Use the [illustrated DFU guide](https://skorpiox22.github.io/ReconSA/#guide) if you need help putting the instrument in update mode.
+
+GitHub Pages serves the site from `main` → `/docs`. For a local preview, run `python -m http.server 8000 --directory docs` and open `http://localhost:8000/`.
 
 The flasher requires a backup and explicit confirmation of **ZS406 V0.4.6**. It verifies the pinned 2.3 image, writes only its application pages, and reads back the complete flash before showing success. It has been tested with a simulated USB bootloader, not a physical instrument. The [manual USB install and recovery guide](docs/install.md) remains available.
 
