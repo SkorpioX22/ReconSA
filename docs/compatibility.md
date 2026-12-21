@@ -2,10 +2,11 @@
 
 | Hardware | Status |
 | --- | --- |
-| tinySA Ultra+ ZS406 V0.4.6 | Intended target. 2.3 passed host tests; 2.1 was the last version verified on a matching unit. |
-| Other ZS406 revisions, other Ultra/Ultra+ models, tinySA Basic and clones | Unverified. Do not flash this image on them. |
+| tinySA Ultra+ ZS406 V0.4.6 | The maintainer’s build was confirmed working on their own unit. |
+| tinySA Ultra ZS405 V0.4.5.1 | The ZS405 build was confirmed working on one unit. |
+| Other revisions and models, tinySA Basic and clones | Unverified. Do not flash either image on them. |
 
-Hardware testing of 2.3 is outstanding, including boot, touch and jog-wheel behavior, RF measurements, physical SD cards, DFU and rollback.
+These results are limited to the reported units. The browser flasher was verified with a simulated USB bootloader.
 
 - **Settings need microSD.** Keep the card inserted at power-on. ReconSA reads the newest valid settings copy (`RSAP0.CFG` or `RSAP1.CFG`). The stock configuration and calibration remain separate. The boot screen and stock interface use their own colors.
 - **The FPV view needs the full 5.3–6.0 GHz span.** It refuses to open when the instrument reports a smaller available range. Channel indicators show RF levels; they cannot identify or decode a video signal.

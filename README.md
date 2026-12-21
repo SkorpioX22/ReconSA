@@ -1,8 +1,8 @@
 # ReconSA 2.3
 
-ReconSA is unofficial, receive-focused firmware for the **tinySA Ultra+ ZS406 V0.4.6**. It adds a survey and waterfall, analog FPV channel meters, and ten RF detector profiles. The stock analyzer interface remains available.
+ReconSA is unofficial, receive-focused firmware for the **tinySA Ultra+ ZS406 V0.4.6** and **tinySA Ultra ZS405 V0.4.5.1**. It adds a survey and waterfall, ten RF detector profiles, and analog FPV channel meters on ZS406. The stock analyzer interface remains available.
 
-**2.3 is a preview.** The firmware builds and host tests pass. This build has not been flashed or tested on the target instrument.
+**Hardware tested:** The ZS405 build was confirmed working on one V0.4.5.1 unit. The maintainer’s ZS406 build was confirmed working on their own V0.4.6 unit.
 
 **[Download 2.3 preview](https://github.com/SkorpioX22/ReconSA/releases/tag/v2.3)** · **[Install and recover](docs/install.md)** · [Compatibility](docs/compatibility.md)
 
@@ -16,11 +16,11 @@ See the [full screenshot gallery](docs/menus.md). All screens are firmware host 
 
 ## Web flasher and illustrated DFU guide
 
-**[Open the live web flasher](https://skorpiox22.github.io/ReconSA/)** in desktop Chrome or Edge. Click **Flash ReconSA 2.3** to open the illustrated DFU walkthrough and continue to the USB controls.
+**[Open the live web flasher](https://skorpiox22.github.io/ReconSA/)** in desktop Chrome or Edge. Choose your model and click **Flash ReconSA** to open the illustrated DFU walkthrough.
 
 GitHub Pages serves [`index.html`](index.html) from `main` → `/ (root)`. For a local preview, run `python -m http.server 8000` from the repository root and open `http://localhost:8000/`.
 
-Choose **Ultra+ ZS406 V0.4.6** or **Ultra ZS405 V0.4.5.1 (experimental)**. The flasher requires a backup and explicit confirmation of the selected revision. It verifies that model’s pinned image, writes only its application pages, and reads back the complete flash before showing success. The flasher has been tested with a simulated USB bootloader. The ZS405 firmware has not been tested on a physical unit. See manual installation and recovery for [ZS406](docs/install.md) or [ZS405](docs/install-zs405.md).
+The flasher requires a backup and explicit confirmation of the selected revision. It verifies that model’s pinned image, writes only its application pages, and reads back the complete flash before showing success. The browser flashing flow was tested with a simulated USB bootloader. See manual installation and recovery for [ZS406](docs/install.md) or [ZS405](docs/install-zs405.md).
 
 Run its protocol and safety checks with Node.js 22 or later: `node --test tests/web-flasher.test.mjs`.
 

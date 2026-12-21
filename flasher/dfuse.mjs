@@ -16,7 +16,7 @@ export const RELEASES = {
   },
   zs405: {
     revision: "ZS405 V0.4.5.1",
-    version: "2.3 Experimental",
+    version: "2.3",
     guide: "install-zs405.md",
     name: "ReconSA-ZS405-V0.4.5.1-2.3-exp1.bin",
     bytes: 235364,
