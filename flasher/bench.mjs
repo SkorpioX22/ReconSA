@@ -1,7 +1,8 @@
-import { checkReadback, fetchFirmware, openDfu, USB_FILTER } from "./dfuse.mjs";
+import { checkReadback, fetchFirmware, openDfu, RELEASES, USB_FILTER } from "./dfuse.mjs";
 
 const get = id => document.getElementById(id);
 const start = get("start"), wizard = get("wizard"), exit = get("close");
+const board = get("board");
 const wizardTitle = get("wizard-title"), guide = get("tutorial"), panel = get("usb-panel");
 const drawing = get("device"), previous = get("previous"), next = get("next"), review = get("review-guide");
 const steps = [
@@ -31,7 +32,7 @@ function showGuide(index) {
 function showUsb() {
   guide.hidden = true;
   panel.hidden = false;
-  wizardTitle.textContent = "Flash ReconSA 2.3";
+  wizardTitle.textContent = `Flash ReconSA ${RELEASES[board.value].version}`;
   wizardTitle.focus();
 }
 
@@ -42,7 +43,20 @@ const usb = window.isSecureContext ? navigator.usb : null;
 let session, backup, backupUrl, blockedDevice;
 let busy = false, writing = false, installed = false;
 
-start.disabled = false;
+board.addEventListener("change", () => {
+  const release = RELEASES[board.value];
+  installed = false;
+  confirmBoard.checked = false;
+  discardBackup();
+  get("revision-name").textContent = release?.revision ?? "";
+  get("diagram-note").hidden = board.value !== "zs405";
+  const help = `https://github.com/SkorpioX22/ReconSA/blob/main/docs/${release?.guide ?? "install.md"}`;
+  get("manual").href = help;
+  get("usb-help").href = help;
+  backupLink.download = `ReconSA-${board.value}-before-flash.bin`;
+  message("Confirm your board to start.");
+  controls();
+});
 start.addEventListener("click", () => {
   if (session || installed) showUsb();
   else showGuide(0);
@@ -64,6 +78,8 @@ function message(text, error = false) {
 }
 
 function controls() {
+  board.disabled = busy || Boolean(session);
+  start.disabled = !Object.hasOwn(RELEASES, board.value);
   exit.disabled = busy;
   review.disabled = busy;
   confirmBoard.disabled = !usb || busy || Boolean(session);
@@ -168,7 +184,7 @@ flash.addEventListener("click", () => operate(async () => {
   const active = session, before = backup;
   if (!active || !before || !confirmBoard.checked || !confirmSaved.checked || installed) return;
   message("Checking the release image and SHA-256…");
-  const image = await fetchFirmware();
+  const image = await fetchFirmware(fetch, board.value);
   if (session !== active || !active.device.opened) throw new Error("Device disconnected. No write was started.");
   writing = true;
   try {

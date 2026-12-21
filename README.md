@@ -20,7 +20,7 @@ See the [full screenshot gallery](docs/menus.md). All screens are firmware host 
 
 GitHub Pages serves [`index.html`](index.html) from `main` → `/ (root)`. For a local preview, run `python -m http.server 8000` from the repository root and open `http://localhost:8000/`.
 
-The flasher requires a backup and explicit confirmation of **ZS406 V0.4.6**. It verifies the pinned 2.3 image, writes only its application pages, and reads back the complete flash before showing success. It has been tested with a simulated USB bootloader, not a physical instrument. The [manual USB install and recovery guide](docs/install.md) remains available.
+Choose **Ultra+ ZS406 V0.4.6** or **Ultra ZS405 V0.4.5.1 (experimental)**. The flasher requires a backup and explicit confirmation of the selected revision. It verifies that model’s pinned image, writes only its application pages, and reads back the complete flash before showing success. The flasher has been tested with a simulated USB bootloader. The ZS405 firmware has not been tested on a physical unit. See manual installation and recovery for [ZS406](docs/install.md) or [ZS405](docs/install-zs405.md).
 
 Run its protocol and safety checks with Node.js 22 or later: `node --test tests/web-flasher.test.mjs`.
 

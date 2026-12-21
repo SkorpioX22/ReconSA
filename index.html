@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Install ReconSA on the tinySA Ultra+ ZS406 V0.4.6.">
+  <meta name="description" content="Install ReconSA on tinySA Ultra+ ZS406 V0.4.6 or try the experimental build for tinySA Ultra ZS405 V0.4.5.1.">
   <title>ReconSA flasher</title>
   <link rel="stylesheet" href="./flasher/bench.css">
   <script type="module" src="./flasher/bench.mjs"></script>
@@ -12,9 +12,14 @@
   <main id="install" class="launcher">
     <div class="mark" aria-hidden="true">⠗⠎⠁</div>
     <h1>ReconSA flasher</h1>
-    <p>tinySA Ultra+ ZS406 V0.4.6 only</p>
-    <button id="start" type="button" class="primary" disabled>Flash ReconSA 2.3</button>
-    <a href="https://github.com/SkorpioX22/ReconSA/blob/main/docs/install.md">Manual install &amp; recovery</a>
+    <label for="board">Device model</label>
+    <select id="board" disabled>
+      <option value="">Select your exact revision</option>
+      <option value="zs406">Ultra+ ZS406 V0.4.6</option>
+      <option value="zs405">Ultra ZS405 V0.4.5.1 (experimental)</option>
+    </select>
+    <button id="start" type="button" class="primary" disabled>Flash ReconSA</button>
+    <a id="manual" href="https://github.com/SkorpioX22/ReconSA/blob/main/docs/install.md">Manual install &amp; recovery</a>
     <noscript><p>Enable JavaScript to use the flasher.</p></noscript>
   </main>
 
@@ -119,6 +124,7 @@
           </g>
         </svg>
       </figure>
+      <p id="diagram-note" hidden>Illustration: Ultra+ ZS406. Follow the steps on your Ultra ZS405.</p>
       <div class="instructions" aria-live="polite">
         <p id="step-count">1 of 4</p>
         <h3 id="step-title">Turn it off</h3>
@@ -132,7 +138,7 @@
 
     <section id="usb-panel" hidden>
       <p id="support">Use desktop Chrome or Edge for WebUSB.</p>
-      <label class="check"><input id="revision" type="checkbox" disabled><span>I checked my board: <strong>ZS406 V0.4.6</strong>.</span></label>
+      <label class="check"><input id="revision" type="checkbox" disabled><span>I checked my board: <strong id="revision-name"></strong>.</span></label>
       <div class="actions usb-actions">
         <button type="button" id="connect" disabled>Connect DFU</button>
         <button type="button" id="backup" disabled>Read backup</button>
@@ -144,7 +150,7 @@
       <progress id="progress" aria-label="Current operation progress" max="1" value="0" hidden></progress>
       <div class="actions split">
         <button id="review-guide" class="quiet" type="button">DFU steps</button>
-        <a href="https://github.com/SkorpioX22/ReconSA/blob/main/docs/install.md">USB help &amp; recovery</a>
+        <a id="usb-help" href="https://github.com/SkorpioX22/ReconSA/blob/main/docs/install.md">USB help &amp; recovery</a>
       </div>
     </section>
   </dialog>

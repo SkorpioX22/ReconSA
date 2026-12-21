@@ -5,11 +5,23 @@ export const FLASH_BYTES = 0x40000;
 export const APPLICATION_BYTES = 0x3c000;
 export const PAGE = 2048;
 export const USB_FILTER = { vendorId: 0x0483, productId: 0xdf11 };
-export const RELEASE = {
-  version: "2.3",
-  name: "ReconSA-ZS406-2.3.bin",
-  bytes: 235316,
-  sha256: "b61f9b60735b9cf11547ad3408abfe69a4ad0e79e2096192c18a0c575af12dad",
+export const RELEASES = {
+  zs406: {
+    revision: "ZS406 V0.4.6",
+    version: "2.3",
+    guide: "install.md",
+    name: "ReconSA-ZS406-2.3.bin",
+    bytes: 235316,
+    sha256: "b61f9b60735b9cf11547ad3408abfe69a4ad0e79e2096192c18a0c575af12dad",
+  },
+  zs405: {
+    revision: "ZS405 V0.4.5.1",
+    version: "2.3 Experimental",
+    guide: "install-zs405.md",
+    name: "ReconSA-ZS405-V0.4.5.1-2.3-exp1.bin",
+    bytes: 235364,
+    sha256: "ad7d7f46050f3f69d5cef50d3f00c01f7bf14d3f683468e944877899a50d0703",
+  },
 };
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -42,14 +54,16 @@ export function checkReadback(image, backup, after) {
   }
 }
 
-export async function fetchFirmware(fetcher = fetch) {
-  const response = await fetcher(new URL(RELEASE.name, import.meta.url), { cache: "no-cache" });
+export async function fetchFirmware(fetcher = fetch, board = "zs406") {
+  if (!Object.hasOwn(RELEASES, board)) throw new Error("Select a supported board.");
+  const release = RELEASES[board];
+  const response = await fetcher(new URL(release.name, import.meta.url), { cache: "no-cache" });
   if (!response.ok) throw new Error("Could not load the pinned release image.");
   const image = new Uint8Array(await response.arrayBuffer());
-  if (image.length !== RELEASE.bytes) throw new Error("Firmware size does not match the release.");
+  if (image.length !== release.bytes) throw new Error("Firmware size does not match the release.");
   const digest = await crypto.subtle.digest("SHA-256", image);
   const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-  if (hex !== RELEASE.sha256) throw new Error("The firmware SHA-256 does not match the release.");
+  if (hex !== release.sha256) throw new Error("The firmware SHA-256 does not match the release.");
   const vectors = new DataView(image.buffer);
   const stack = vectors.getUint32(0, true);
   const reset = vectors.getUint32(4, true);

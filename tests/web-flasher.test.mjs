@@ -40,6 +40,20 @@ test("loads only the pinned release image and rejects altered bytes", async () =
   await assert.rejects(load(modified), /SHA-256/);
 });
 
+test("loads the experimental ZS405 image only for the ZS405 selection", async () => {
+  const name = "ReconSA-ZS405-V0.4.5.1-2.3-exp1.bin";
+  const binary = await readFile(new URL(`../flasher/${name}`, import.meta.url));
+  const selected = await fetchFirmware(async url => {
+    assert.equal(url.pathname.split("/").at(-1), name);
+    return new Response(binary);
+  }, "zs405");
+  assert.deepEqual(selected, Uint8Array.from(binary));
+  await assert.rejects(fetchFirmware(async () => new Response(binary), "zs406"), /size/);
+  await assert.rejects(fetchFirmware(async () => assert.fail("Unexpected download"), ""), /board/i);
+  binary[100] ^= 1;
+  await assert.rejects(fetchFirmware(async () => new Response(binary), "zs405"), /SHA-256/);
+});
+
 test("readback rejects changed firmware, erased padding, or data above the erase span", () => {
   const backup = new Uint8Array(FLASH_BYTES).fill(0xa5);
   const image = new Uint8Array(PAGE + 4).fill(0x42);
