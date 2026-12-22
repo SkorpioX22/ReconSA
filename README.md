@@ -4,6 +4,8 @@ ReconSA is unofficial, receive-focused firmware for the **tinySA Ultra+ ZS406 V0
 
 **Hardware tested:** The ZS405 build was confirmed working on one V0.4.5.1 unit. The maintainer’s ZS406 build was confirmed working on their own V0.4.6 unit.
 
+[Web Flasher](https://skorpiox22.github.io/ReconSA/) (tested on Chrome)
+
 **[Download 2.3 preview](https://github.com/SkorpioX22/ReconSA/releases/tag/v2.3)** · **[Install and recover](docs/install.md)** · [Compatibility](docs/compatibility.md)
 
 ![ReconSA 2.3 DJI Recon dashboard in landscape and portrait using synthetic data](docs/images/reconsa-2.3-cover.png)
