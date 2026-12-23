@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Install ReconSA on tinySA Ultra+ ZS406 V0.4.6 or tinySA Ultra ZS405 V0.4.5.1.">
+  <meta name="description" content="Install ReconSA on tinySA Ultra ZS405, Ultra+ ZS406, or Ultra+ ZS407 (experimental).">
   <title>ReconSA flasher</title>
   <link rel="stylesheet" href="./flasher/bench.css">
   <script type="module" src="./flasher/bench.mjs"></script>
@@ -17,6 +17,7 @@
       <option value="">Select your exact revision</option>
       <option value="zs406">Ultra+ ZS406 V0.4.6</option>
       <option value="zs405">Ultra ZS405 V0.4.5.1</option>
+      <option value="zs407">Ultra+ ZS407 V0.5.4 (experimental)</option>
     </select>
     <button id="start" type="button" class="primary" disabled>Flash ReconSA</button>
     <a id="manual" href="https://github.com/SkorpioX22/ReconSA/blob/main/docs/install.md">Manual install &amp; recovery</a>
@@ -124,7 +125,7 @@
           </g>
         </svg>
       </figure>
-      <p id="diagram-note" hidden>Illustration: Ultra+ ZS406. Follow the steps on your Ultra ZS405.</p>
+      <p id="diagram-note" hidden></p>
       <div class="instructions" aria-live="polite">
         <p id="step-count">1 of 4</p>
         <h3 id="step-title">Turn it off</h3>

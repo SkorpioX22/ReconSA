@@ -176,7 +176,11 @@ void recon_boot(void)
   for(strip=210;strip<270;strip+=STRIP) {
     memset(pixels,0,480*STRIP*sizeof(pixel_t));
     label(170,210,"ReconSA",WHITE,2);
+#ifdef RECON_ZS407
+    label(145,250,"ZS407  /  V2.3 EXP",DIM,1);
+#else
     label(170,250,"ZS406  /  V2.3",DIM,1);
+#endif
     ili9341_bulk(0,strip,480,STRIP);
   }
   chThdSleepMilliseconds(420);
@@ -184,9 +188,18 @@ void recon_boot(void)
   recon_load_settings();
 }
 
+bool recon_target_supported(void)
+{
+#ifdef RECON_ZS407
+  return hwid == 103;
+#else
+  return hwid == 3;
+#endif
+}
+
 bool recon_active(void)
 {
-  return enabled && hwid==3 && setting.mode==M_LOW && !setting.multi_band &&
+  return enabled && recon_target_supported() && setting.mode==M_LOW && !setting.multi_band &&
     !setting.waterfall && !setting.level_meter && !setting.listen &&
     setting.measurement==M_OFF && setting.unit==U_DBM &&
     setting.frequency_offset==FREQUENCY_SHIFT && !FREQ_IS_CW() &&

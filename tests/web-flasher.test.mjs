@@ -54,6 +54,20 @@ test("loads the experimental ZS405 image only for the ZS405 selection", async ()
   await assert.rejects(fetchFirmware(async () => new Response(binary), "zs405"), /SHA-256/);
 });
 
+test("pins the ZS407 image and keeps every erase below stock settings", async () => {
+  const name = "ReconSA-ZS407-V0.5.4-2.3-exp1.bin";
+  const binary = await readFile(new URL(`../flasher/${name}`, import.meta.url));
+  const image = await fetchFirmware(async url => {
+    assert.equal(url.pathname.split("/").at(-1), name);
+    return new Response(binary);
+  }, "zs407");
+  assert.deepEqual(image, Uint8Array.from(binary));
+  assert.ok(pagePlan(image.length).at(-1) + PAGE <= BASE + APPLICATION_BYTES);
+  await assert.rejects(fetchFirmware(async () => new Response(binary), "zs406"), /size/);
+  binary[100] ^= 1;
+  await assert.rejects(fetchFirmware(async () => new Response(binary), "zs407"), /SHA-256/);
+});
+
 test("readback rejects changed firmware, erased padding, or data above the erase span", () => {
   const backup = new Uint8Array(FLASH_BYTES).fill(0xa5);
   const image = new Uint8Array(PAGE + 4).fill(0x42);

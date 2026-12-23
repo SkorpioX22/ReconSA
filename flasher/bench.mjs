@@ -49,7 +49,9 @@ board.addEventListener("change", () => {
   confirmBoard.checked = false;
   discardBackup();
   get("revision-name").textContent = release?.revision ?? "";
-  get("diagram-note").hidden = board.value !== "zs405";
+  const diagramNote = get("diagram-note");
+  diagramNote.hidden = !release || board.value === "zs406";
+  diagramNote.textContent = release ? `Illustration: Ultra+ ZS406. Follow the steps on your ${release.revision}.` : "";
   const help = `https://github.com/SkorpioX22/ReconSA/blob/main/docs/${release?.guide ?? "install.md"}`;
   get("manual").href = help;
   get("usb-help").href = help;

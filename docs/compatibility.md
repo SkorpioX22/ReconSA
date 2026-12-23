@@ -4,7 +4,8 @@
 | --- | --- |
 | tinySA Ultra+ ZS406 V0.4.6 | The maintainer’s build was confirmed working on their own unit. |
 | tinySA Ultra ZS405 V0.4.5.1 | The ZS405 build was confirmed working on one unit. |
-| Other revisions and models, tinySA Basic and clones | Unverified. Do not flash either image on them. |
+| tinySA Ultra+ ZS407 V0.5.4 | [Experimental](install-zs407.md). Host-tested; physical hardware validation pending. |
+| Other revisions and models, tinySA Basic and clones | Unverified. Do not flash these images on them. |
 
 These results are limited to the reported units. The browser flasher was verified with a simulated USB bootloader.
 

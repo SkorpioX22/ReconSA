@@ -22,6 +22,14 @@ export const RELEASES = {
     bytes: 235364,
     sha256: "ad7d7f46050f3f69d5cef50d3f00c01f7bf14d3f683468e944877899a50d0703",
   },
+  zs407: {
+    revision: "ZS407 V0.5.4",
+    version: "2.3 Experimental",
+    guide: "install-zs407.md",
+    name: "ReconSA-ZS407-V0.5.4-2.3-exp1.bin",
+    bytes: 235340,
+    sha256: "3a5d05c66dcd95f8992418e41cfb6ff54bb1755926c5589b856e0388f7c2c857",
+  },
 };
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));

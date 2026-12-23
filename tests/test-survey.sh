@@ -150,12 +150,21 @@ static void settings_power_cycle(void){
 }
 
 int main(void) {
+#ifdef RECON_ZS407
+  hwid=103;
+#endif
   setting.frequency1=900000000;
   setting.actual_sweep_time_us=702000;
   plot_init();assert(stock_frames==1);
   stock_frames=0;
   recon_boot();recon_enable(true);
   plot_init();assert(stock_frames==0);
+#ifdef RECON_ZS407
+  hwid=3;assert(!recon_active());
+  hwid=1;assert(!recon_active());
+  hwid=0;assert(!recon_active());
+  hwid=103;assert(recon_active());
+#endif
   snapshot("logo.raw");
   int dots[]={23,14,1};
   for(int c=0;c<3;c++)for(int d=0;d<6;d++)
@@ -504,7 +513,7 @@ int main(void) {
   puts("PASS: Braille, bounds, DC rejection, 5 sweep sizes, peaks, timing, baseline, marker, waterfall wrap, menu, band, tune, invalid entry, jog, advanced, inspect, hunt, adaptive watch, simulated SD, CSV review, pin restore");
 }
 EOF
-} | gcc -Wall -Wextra -fsanitize=address,undefined -no-pie -O1 -g -I"$repo" -x c -o test-survey -
+} | gcc ${RECON_ZS407:+-DRECON_ZS407} -Wall -Wextra -fsanitize=address,undefined -no-pie -O1 -g -I"$repo" -x c -o test-survey -
 ./test-survey
 if [[ -n "$output" ]]; then
   cp -- ./*.raw "$output/"

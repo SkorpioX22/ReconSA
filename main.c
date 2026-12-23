@@ -3447,7 +3447,7 @@ int main(void)
   #endif
 
 #ifdef TINYSA4
-  if (!reset_state && hwid == 3) {
+  if (!reset_state && recon_target_supported()) {
     recon_boot();
   }
 #endif
