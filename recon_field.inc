@@ -55,6 +55,26 @@ static int slot(int p)
   return -1;
 }
 
+static void journal_record(freq_t hz,int16_t level,freq_t spacing)
+{
+  uint32_t key=(uint32_t)((hz+2)/4);
+  uint32_t tolerance=(uint32_t)(spacing/8);
+  unsigned i=0;
+  for(;i<journal_count;++i){
+    uint32_t saved=journal_frequency[i];
+    if((saved>key?saved-key:key-saved)<=tolerance){
+      if(journal_peak[i]>level){key=saved;level=journal_peak[i];}
+      break;
+    }
+  }
+  if(i==journal_count && journal_count<SLOTS)++journal_count;
+  if(i==SLOTS)--i;
+  memmove(journal_frequency+1,journal_frequency,i*sizeof journal_frequency[0]);
+  memmove(journal_peak+1,journal_peak,i*sizeof journal_peak[0]);
+  journal_frequency[0]=key;
+  journal_peak[0]=level;
+}
+
 static void remember(void)
 {
   for(int j=0;j<ROWS;++j) rows[j]=-1;
@@ -85,6 +105,8 @@ static void remember(void)
   for(int j=0;j<ROWS && peaks[j]>=0;++j) {
     int p=peaks[j], id=slot(p);
     freq_t f=getFrequency(p);
+    if(view==SURVEY && !fpv)
+      journal_record(f,db[p],(stop_hz-start_hz)/(count-1));
     if(id<0) {
       int oldest=-1;
       for(int i=0;i<SLOTS;++i) {
@@ -125,7 +147,8 @@ static void pin(freq_t hz)
 static bool hunt_from_fpv;
 static void focus(freq_t hz,int mode)
 {
-  if(hz<START_MIN || hz>STOP_MAX || STOP_MAX-START_MIN<1000000) {
+  freq_t max=recon_stop_max();
+  if(hz<START_MIN || hz>max || max-START_MIN<1000000) {
     message="Outside current input range";return;
   }
   if(view!=WATCH && view!=HUNT) {
@@ -133,7 +156,7 @@ static void focus(freq_t hz,int mode)
     home_points=sweep_points;home_rbw=setting.rbw_x10;
   }
   freq_t a=hz>START_MIN+500000?hz-500000:START_MIN;
-  if(a>STOP_MAX-1000000)a=STOP_MAX-1000000;
+  if(a>max-1000000)a=max-1000000;
   hunt_from_fpv=fpv;
   set_sweep_points(101);
   tune(a,a+1000000);
@@ -253,7 +276,7 @@ static void pins_card(bool save)
     if(f_close(fs_file)!=FR_OK)ok=false;
     message=ok?"Pins saved":"SD write failed";
   } else if(exists) {
-    for(unsigned i=0;i<data.n;++i)if(data.f[i]<START_MIN || data.f[i]>STOP_MAX) {
+    for(unsigned i=0;i<data.n;++i)if(data.f[i]<START_MIN || data.f[i]>recon_stop_max()) {
       message="Pin outside input range";return;
     }
     npins=data.n;memcpy(pins,data.f,sizeof pins);message="Pins loaded";
@@ -304,7 +327,7 @@ static void action(void)
       if(list_top+choice<DET_COUNT)det_enter(list_top+choice,DETECTORS);
       break;
     case OPTIONS:
-      switch(choice) {
+      switch(list_top+choice) {
         case 0:set_sweep_points(sweep_points==450?145:sweep_points==145?290:450);
                recon_enable(true);sweep_mode|=SWEEP_ENABLE;break;
         case 1:sensitivity=sensitivity==16?6:sensitivity+2;break;
@@ -314,6 +337,7 @@ static void action(void)
         case 5:set_RBW(0);set_sweep_time_us(0);show(LIVE);break;
         case 6:recon_enable(false);break;
         case 7:show(DISPLAY);break;
+        case 8:jog_step=(jog_step+1)%7;jog_target=0;break;
       }break;
     case DISPLAY:
       if(choice<=2){display=choice==0?0:choice==1?3:4;waterfall=false;show(LIVE);}
@@ -331,7 +355,7 @@ static void action(void)
         freq_t span=(stop_hz-start_hz)/(choice==0?2:choice==1?5:10);
         freq_t f=getFrequency(cursor);
         freq_t a=f>=START_MIN+span/2?f-span/2:START_MIN;
-        if(a+span>STOP_MAX)a=STOP_MAX-span;
+        if(a+span>recon_stop_max())a=recon_stop_max()-span;
         tune(a,a+span);
       } else if(choice==3) {
         if(nignored<FAVORITES) {
@@ -352,10 +376,10 @@ static void action(void)
       break;
     case JOURNAL:
       if(list_top+choice==SLOTS+1){scroll_to(0);choice=0;}
-      else if(list_top+choice==SLOTS)show(CARD);
+      else if(list_top+choice==SLOTS){journal_count=0;scroll_to(0);choice=0;message="Journal cleared";}
       else {
         int j=list_top+choice;
-        if(j<SLOTS && book[j].hits)focus(book[j].hz,HUNT);
+        if(j<journal_count)focus(4ULL*journal_frequency[j],HUNT);
       }
       break;
     case CARD:
@@ -380,7 +404,7 @@ static void draw_extra(void)
   const char *menu[]={"Inspect marker","Hunt marker","Pins / Watch","Journal","Learn 8 sweeps","MicroSD","Settings","FPV Recon","DJI Recon","Detectors"};
   const char *tools[]={"Zoom 2x","Zoom 5x","Zoom 10x","Ignore peak","Pin / unpin","Follow peak","Save sample","Survey"};
   const char *storage[]={logging?"Stop logging":"Log every 10s","Review CSV","Save pins","Load pins","Save sample","Favorites","Clear SD error","Menu"};
-  const char *opts[]={"Points","Threshold","Region","Brightness","Clear ignores","Auto RBW / time","Advanced (stock)","Display / range"};
+  const char *opts[]={"Points","Threshold","Region","Brightness","Clear ignores","Auto RBW / time","Advanced (stock)","Display / range","Jog step"};
   for(int k=0;k<(portrait?1:2);++k) {
     int i=portrait?r:r*2+k,x=k*240;
     char s[40],f[20];
@@ -394,11 +418,13 @@ static void draw_extra(void)
       if(i==4)plot_printf(s,sizeof s,"Theme: %s",theme_names[theme]);
       t=items[i];
     } else if(panel==OPTIONS) {
-      t=opts[i];
-      if(i==0){plot_printf(s,sizeof s,"Points: %d",sweep_points);t=s;}
-      if(i==1){plot_printf(s,sizeof s,"Floor + %d dB",sensitivity);t=s;}
-      if(i==2)t=regions[region];
-      if(i==3 && brightness){plot_printf(s,sizeof s,"Light: %d/100",brightness==1?35:65);t=s;}
+      int j=list_top+i;
+      t=opts[j];
+      if(j==0){plot_printf(s,sizeof s,"Points: %d",sweep_points);t=s;}
+      if(j==1){plot_printf(s,sizeof s,"Floor + %d dB",sensitivity);t=s;}
+      if(j==2)t=regions[region];
+      if(j==3 && brightness){plot_printf(s,sizeof s,"Light: %d/100",brightness==1?35:65);t=s;}
+      if(j==8){plot_printf(s,sizeof s,"Jog step: %s",jog_labels[jog_step]);t=s;}
     } else if(panel==CARD)t=storage[i];
     else if(panel==PINS) {
       if(i<npins){mhz(f,pins[i]);plot_printf(s,sizeof s,"%d  %s MHz",i+1,f);t=s;}
@@ -406,9 +432,9 @@ static void draw_extra(void)
     } else if(panel==JOURNAL) {
       int j=list_top+i;
       if(j==SLOTS+1)t="Back to top";
-      else if(j==SLOTS)t="MicroSD";
-      else if(j<SLOTS && book[j].hits){
-        mhz(f,book[j].hz);plot_printf(s,sizeof s,"%s  %d peak",f,book[j].peak);t=s;
+      else if(j==SLOTS)t="Clear history";
+      else if(j<journal_count){
+        mhz(f,4ULL*journal_frequency[j]);plot_printf(s,sizeof s,"%s  %d dBm",f,journal_peak[j]);t=s;
       } else t="--";
     } else if(panel==LIBRARY)t=i<recent_count?recent[i]:i<6?"--":"Card menu";
     rect(x+1,y+1,portrait?318:238,portrait?50:64,i==choice?SELECTED:SURFACE);

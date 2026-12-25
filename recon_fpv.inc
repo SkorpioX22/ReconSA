@@ -15,7 +15,7 @@ static uint32_t survey_rbw;
 
 static void fpv_enter(void)
 {
-  if(STOP_MAX<6000000000ULL || START_MIN>5300000000ULL){
+  if(recon_stop_max()<6000000000ULL || START_MIN>5300000000ULL){
     message="5.3-6 GHz unavailable in RF mode";return;
   }
   survey_a=setting.frequency0;survey_b=setting.frequency1;

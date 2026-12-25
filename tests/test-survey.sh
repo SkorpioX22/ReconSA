@@ -144,6 +144,7 @@ static void (*volatile save_settings)(void)=recon_save_settings;
 static void settings_power_cycle(void){
   portrait=false;theme=FIELD;contrast=3;display=0;waterfall=false;
   brightness=0;sensitivity=8;region=0;npins=nignored=0;bank=0;
+  jog_step=last_band=last_band_region=journal_count=0;
   setting.frequency0=5000000;setting.frequency1=900000000;
   sweep_points=450;setting.rbw_x10=0;
   recon_boot();
@@ -152,8 +153,13 @@ static void settings_power_cycle(void){
 int main(void) {
 #ifdef RECON_ZS407
   hwid=103;
+#elif defined(RECON_ZS405)
+  hwid=1;
 #endif
   setting.frequency1=900000000;
+#ifdef RECON_ZS405
+  setting.frequency1=800000000;
+#endif
   setting.actual_sweep_time_us=702000;
   plot_init();assert(stock_frames==1);
   stock_frames=0;
@@ -169,6 +175,45 @@ int main(void) {
   int dots[]={23,14,1};
   for(int c=0;c<3;c++)for(int d=0;d<6;d++)
     assert((frame[72+50*(d%3)][105+110*c+50*(d/3)]==GREEN)==!!(dots[c]&(1<<d)));
+  setting.frequency0=14000000;setting.frequency1=14450000;sweep_points=450;
+  for(int i=0;i<sweep_points;i++)actual_t[i]=-95;
+  actual_t[30]=-45;actual_t[50]=-52;recon_sample();
+  assert(journal_count==2);
+  recon_sample();assert(journal_count==2);
+  freq_t old_peak=getFrequency(30);
+  setting.frequency0=7000000;setting.frequency1=7900000;
+  recon_sample();assert(journal_count==4);
+  unsigned old_index=0;
+  while(old_index<journal_count && journal_frequency[old_index]!=(old_peak+2)/4)++old_index;
+  assert(old_index<journal_count && journal_peak[old_index]==-45);
+  show(JOURNAL);choice=old_index;recon_press();
+  assert(view==HUNT && target==((old_peak+2)/4)*4);
+  return_home();recon_sample();
+  show(JOURNAL);scroll_to(SLOTS-7);choice=7;recon_press();assert(!journal_count);
+  show(OPTIONS);scroll_to(1);choice=7;recon_press();assert(jog_step==1);
+  show(LIVE);cursor=20;locked=true;
+  recon_jog(1);assert(cursor==20);
+  recon_jog(1);assert(cursor==21);
+  recon_jog(-1);recon_jog(-1);assert(cursor==20);
+  show(BANDS);scroll_to(8);choice=4;recon_press();
+  show(BANDS);assert(list_top+choice==12);
+  inserted=1;
+  if(save_settings)save_settings();
+  settings_power_cycle();
+  assert(jog_step==1 && last_band==13 && journal_count==0);
+  for(int i=2;i<=3;++i)if(media[i]){fclose(media[i]);media[i]=NULL;}
+  inserted=0;jog_step=last_band=0;
+  show(LIVE);setting.frequency0=0;setting.frequency1=900000000;
+#ifdef RECON_ZS405
+  assert(recon_stop_max()==5300000000ULL);
+  hwid=3;assert(!recon_target_supported());hwid=1;assert(recon_target_supported());
+  setting.frequency1=800000000;
+  show(BANDS);choice=7;recon_press();assert(setting.frequency1==800000000);
+  fpv_enter();assert(!fpv);
+  assert(det_available(DET_WIFI,1) && !det_available(DET_WIFI,2));
+  puts("PASS: ZS405 band limit, revision gate, jog step, band recall and peak journal");
+  return 0;
+#endif
   int sizes[]={51,101,145,290,450};
   for(int k=0;k<5;k++){
     sweep_points=sizes[k];
@@ -268,6 +313,7 @@ int main(void) {
     if(p==BANDS)snapshot("bands.raw");
     if(p==OPTIONS)snapshot("settings.raw");
     if(p==BANDS || p==JOURNAL){
+      scroll_to(0);choice=0;
       for(int j=0;j<list_size()-1;j++){recon_jog(1);assert(recon_draw());}
       assert(list_top==list_size()-8 && choice==7);
       if(p==BANDS)snapshot("scroll.raw");
@@ -322,7 +368,7 @@ int main(void) {
   recon_press();recon_press();assert(panel==MENU);
   for(int i=0;i<6;i++)recon_jog(1);
   recon_press();assert(panel==OPTIONS);
-  recon_jog(-1);recon_jog(-1);recon_press();assert(panel==DISPLAY);
+  choice=7;recon_press();assert(panel==DISPLAY);
   for(int i=0;i<6;i++)recon_jog(1);
   recon_press();assert(!panel && setting.frequency0==saved);
   for(int i=0;i<42;i++){
@@ -340,6 +386,7 @@ int main(void) {
   int tx=15,ty=300;recon_map_touch(&tx,&ty);assert(ty<30);
   tx=454;ty=279;recon_map_touch(&tx,&ty);recon_touch(tx,ty);
   assert(panel==BANDS && recon_draw());snapshot("portrait-bands.raw");
+  scroll_to(0);choice=0;
   assert(recon_scroll_y(212,80)==212);
   assert(recon_swipe(-104) && list_top==2 && recon_draw());
   theme=4;full=repaint=true;recon_draw();snapshot("ops-bands.raw");
@@ -348,6 +395,8 @@ int main(void) {
   assert(recon_swipe(104) && list_top==0);
   tx=142;ty=150;recon_map_touch(&tx,&ty);recon_touch(tx,ty);
   assert(!panel && setting.frequency0==118000000);
+  show(BANDS);
+  assert(list_top+choice==1);
   show(JOURNAL);
   for(int j=0;j<15;j++)recon_jog(1);
   assert(list_top==8 && choice==7 && recon_draw());
@@ -369,7 +418,7 @@ int main(void) {
   tx=387;ty=219;recon_map_touch(&tx,&ty);recon_touch(tx,ty);assert(cursor==channel_bin[2]);
   recon_back();show(DISPLAY);recon_jog(-1);recon_jog(-1);recon_press();
   assert(!portrait && !panel);
-  show(OPTIONS);recon_jog(-1);recon_jog(-1);recon_jog(-1);assert(recon_press() && !enabled);
+  show(OPTIONS);choice=6;assert(recon_press() && !enabled);
   recon_enable(true);
   setting.waterfall=1;assert(!recon_draw());
   setting.waterfall=0;
@@ -513,7 +562,7 @@ int main(void) {
   puts("PASS: Braille, bounds, DC rejection, 5 sweep sizes, peaks, timing, baseline, marker, waterfall wrap, menu, band, tune, invalid entry, jog, advanced, inspect, hunt, adaptive watch, simulated SD, CSV review, pin restore");
 }
 EOF
-} | gcc ${RECON_ZS407:+-DRECON_ZS407} -Wall -Wextra -fsanitize=address,undefined -no-pie -O1 -g -I"$repo" -x c -o test-survey -
+} | gcc ${RECON_ZS405:+-DRECON_ZS405} ${RECON_ZS407:+-DRECON_ZS407} -Wall -Wextra -fsanitize=address,undefined -no-pie -O1 -g -I"$repo" -x c -o test-survey -
 ./test-survey
 if [[ -n "$output" ]]; then
   cp -- ./*.raw "$output/"

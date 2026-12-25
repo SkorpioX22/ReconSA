@@ -1,8 +1,13 @@
 // Receive-only sweeps. Profile windows describe spectrum, not transmitter identity.
 typedef struct {uint32_t low,high;const char *label;} det_band_t;
 typedef struct {const char *name,*metric;det_band_t bands[4];} det_profile_t;
+#ifdef RECON_ZS405
+#define WIFI_LOW_HIGH 5300000
+#else
+#define WIFI_LOW_HIGH 5350000
+#endif
 static const det_profile_t detectors[DET_AUTO]={
-  {"Wi-Fi Survey","Sampled occupancy",{{2400000,2483500,"2.4 GHz"},{5150000,5350000,"5 GHz Lo"},{5470000,5725000,"5 GHz Mid"},{5725000,5850000,"5 GHz Hi"}}},
+  {"Wi-Fi Survey","Sampled occupancy",{{2400000,2483500,"2.4 GHz"},{5150000,WIFI_LOW_HIGH,"5 GHz Lo"},{5470000,5725000,"5 GHz Mid"},{5725000,5850000,"5 GHz Hi"}}},
   {"Bluetooth Activity","Shared 2.4 GHz",{{2400000,2483500,"2.4 GHz"}}},
   {"LoRa / IoT","Sub-GHz activity",{{433050,434790,"433 MHz"},{863000,870000,"868 MHz"},{902000,928000,"915 MHz"},{920000,925000,"AS923"}}},
   {"Wireless Mic","Carrier activity",{{174000,216000,"VHF"},{470000,608000,"UHF Lo"},{614000,698000,"UHF Hi"},{2400000,2483500,"2.4 GHz"}}},
@@ -46,7 +51,7 @@ static int det_current(void)
 static bool det_available(int profile,int band)
 {
   const det_band_t *b=&detectors[profile].bands[band];
-  return b->high && b->low*1000ULL>=START_MIN && b->high*1000ULL<=STOP_MAX &&
+  return b->high && b->low*1000ULL>=START_MIN && b->high*1000ULL<=recon_stop_max() &&
     (profile!=DET_DJI || (dji_bands[det_subprofile]&(1u<<band)));
 }
 

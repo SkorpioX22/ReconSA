@@ -46,7 +46,8 @@ static void capture_prefs(recon_prefs_t *p)
   p->npins=npins;
   p->nignored=nignored;
   // Older settings records have zero here: Wi-Fi, first band, all DJI bands.
-  p->reserved=det_last|(det_last_band<<8)|(det_subprofile<<16);
+  p->reserved=det_last|(det_last_band<<8)|(last_band_region<<10)|(det_subprofile<<16)|
+    ((uint32_t)last_band<<24)|((uint32_t)jog_step<<29);
   for(int i=0;i<npins;++i) p->pins[i]=pins[i];
   for(int i=0;i<nignored;++i) p->ignored[i]=ignored[i];
 }
@@ -100,12 +101,16 @@ static bool newest_prefs(recon_prefs_record_t *latest,int *slot)
 
 static void recon_load_settings(void)
 {
-  recon_prefs_record_t record;
+  recon_prefs_record_t record={0};
   int slot;
   if(newest_prefs(&record,&slot) && slot>=0) {
     const recon_prefs_t *p=&record.prefs;
     det_last=(p->reserved&255)<DET_COUNT?(p->reserved&255):DET_WIFI;
     det_last_band=(p->reserved>>8)&3;
+    last_band_region=(p->reserved>>10)&3;
+    last_band=(p->reserved>>24)&31;
+    jog_step=p->reserved>>29;
+    if(jog_step>=sizeof jog_steps/sizeof *jog_steps)jog_step=0;
     unsigned subprofile=(p->reserved>>16)&255;
     det_subprofile=subprofile<sizeof dji_bands?subprofile:0;
     theme=p->theme;contrast=p->contrast;region=p->region;sensitivity=p->sensitivity;
@@ -116,7 +121,7 @@ static void recon_load_settings(void)
     npins=p->npins;nignored=p->nignored;
     for(int i=0;i<npins;++i) pins[i]=p->pins[i];
     for(int i=0;i<nignored;++i) ignored[i]=p->ignored[i];
-    if(recon_active() && p->start>=START_MIN && p->stop<=STOP_MAX && p->stop-p->start>=1000) {
+    if(recon_active() && range_valid(p->start,p->stop)) {
       set_sweep_points(p->points);
       tune(p->start,p->stop);
       set_RBW(p->rbw);

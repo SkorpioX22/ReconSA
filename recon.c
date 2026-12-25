@@ -7,6 +7,9 @@
 #include "recon_font.h"
 
 static int theme, contrast=3, nav=-1;
+static uint8_t jog_step, last_band, last_band_region;
+static const uint32_t jog_steps[]={0,1000,5000,10000,12500,25000,100000};
+static const char *const jog_labels[]={"Auto","1 kHz","5 kHz","10 kHz","12.5 kHz","25 kHz","100 kHz"};
 static bool screen_lock;
 static bool portrait;
 // Keep the LCD in native orientation, including when returning to stock UI.
@@ -68,6 +71,10 @@ typedef struct {
   uint8_t age, bars[SAMPLES];
 } signal_t;
 static CCM signal_t book[SLOTS];
+// Four-Hz units fit every supported sweep in 32 bits.
+static CCM uint32_t journal_frequency[SLOTS];
+static CCM int16_t journal_peak[SLOTS];
+static uint8_t journal_count;
 static CCM uint8_t falls[FAST_ROWS][BINS/2];
 static uint8_t slow_rows[LINES-FAST_ROWS][BINS/2];
 static uint8_t *water_row(int i)
@@ -101,6 +108,7 @@ static systime_t previous_tick;
 static unsigned cycle_ms;
 static bool enabled, repaint, locked, baseline;
 static int count, cursor, ceiling, mv;
+static freq_t jog_target;
 static freq_t start_hz, stop_hz;
 static int peaks[ROWS];
 static int strip;
@@ -175,11 +183,16 @@ void recon_boot(void)
   }
   for(strip=210;strip<270;strip+=STRIP) {
     memset(pixels,0,480*STRIP*sizeof(pixel_t));
-    label(170,210,"ReconSA",WHITE,2);
+    rect(106,210,268,60,SURFACE);
+    rect(106,210,3,60,GREEN);
+    label(128,220,"ReconSA",WHITE,2);
+    label(282,224,"v1.0",GREEN,1);
 #ifdef RECON_ZS407
-    label(145,250,"ZS407  /  V2.3 EXP",DIM,1);
+    label(128,250,"ZS407 / Experimental",DIM,1);
+#elif defined(RECON_ZS405)
+    label(128,250,"ZS405 / Ultra",DIM,1);
 #else
-    label(170,250,"ZS406  /  V2.3",DIM,1);
+    label(128,250,"ZS406 / Ultra+",DIM,1);
 #endif
     ili9341_bulk(0,strip,480,STRIP);
   }
@@ -192,14 +205,28 @@ bool recon_target_supported(void)
 {
 #ifdef RECON_ZS407
   return hwid == 103;
+#elif defined(RECON_ZS405)
+  return hwid == 1;
 #else
   return hwid == 3;
 #endif
 }
 
+static freq_t recon_stop_max(void)
+{
+#ifdef RECON_ZS405
+  if(STOP_MAX>5300000000ULL)return 5300000000ULL;
+#endif
+  return STOP_MAX;
+}
+
 bool recon_active(void)
 {
-  return enabled && recon_target_supported() && setting.mode==M_LOW && !setting.multi_band &&
+  return enabled && recon_target_supported() &&
+#ifdef RECON_ZS405
+    setting.frequency1<=recon_stop_max() &&
+#endif
+    setting.mode==M_LOW && !setting.multi_band &&
     !setting.waterfall && !setting.level_meter && !setting.listen &&
     setting.measurement==M_OFF && setting.unit==U_DBM &&
     setting.frequency_offset==FREQUENCY_SHIFT && !FREQ_IS_CW() &&
@@ -251,6 +278,7 @@ void recon_sample(void)
   int n=sweep_points;
   if (n<2 || n>POINTS_COUNT) return;
   if (n!=count || start_hz!=getFrequency(0) || stop_hz!=getFrequency(n-1)) {
+    jog_target=0;
     start_hz=getFrequency(0);
     stop_hz=getFrequency(n-1);
     count=n;
@@ -353,12 +381,16 @@ bool recon_panel(void)
   return (panel!=LIVE || nav>=0) && recon_active();
 }
 
+static void recall_band(void);
+
 static void show(int page)
 {
   list_top=0;
   nav=-1;
   panel=page;
   choice=digits=0;
+  jog_target=0;
+  if(page==BANDS)recall_band();
   entry[0]=0;
   message=NULL;
   previous_tick=cycle_ms=0;
@@ -374,7 +406,12 @@ static const recon_band_t ranges[]={
   {"ISM  433-435",433000,435000},{"ISM  902-928",902000,928000},
   // Keep the first wide survey bin away from DC, even at 145 points.
   // Narrow manual tuning still covers the lower frequencies.
-  {"2.4 GHz",2400000,2483500},{"Wide  5-900",5000,900000},
+  {"2.4 GHz",2400000,2483500},
+#ifdef RECON_ZS405
+  {"Wide  5-800",5000,800000},
+#else
+  {"Wide  5-900",5000,900000},
+#endif
   {"AM broadcast",530,1710},{"Shortwave",2300,26100},
   {"CB / 27 MHz",26900,27410},{"6 m amateur",50000,54000},
   {"2 m amateur",144000,148000},{"Marine VHF",156000,162050},
@@ -401,10 +438,24 @@ static const recon_band_t *band(int i)
   return j>=24?&local[region][j-24]:&ranges[j];
 }
 
+static bool range_valid(freq_t a,freq_t b)
+{
+  return a>=START_MIN && b<=recon_stop_max() && b>a && b-a>=1000;
+}
+
+static void recall_band(void)
+{
+  if(!last_band || last_band>30 || (last_band>24 && last_band_region!=region))return;
+  const recon_band_t *b=band(last_band-1);
+  if(!range_valid(1000ULL*b->low,1000ULL*b->high))return;
+  list_top=(last_band-1)&~7;
+  choice=last_band-1-list_top;
+}
+
 // Eight visible items: four pairs in landscape, eight single rows in portrait.
 static int list_size(void)
 {
-  return panel==BANDS?32:panel==JOURNAL?SLOTS+2:panel==MENU?10:panel==DETECTORS?DET_COUNT:0;
+  return panel==BANDS?32:panel==JOURNAL?SLOTS+2:panel==MENU?10:panel==OPTIONS?9:panel==DETECTORS?DET_COUNT:0;
 }
 
 static void scroll_to(int top)
@@ -433,7 +484,7 @@ bool recon_swipe(int dy)
 static const char *list_hint(void)
 {
   if(panel==JOURNAL)return "Swipe / wheel   MHz / peak dBm";
-  if(panel==MENU || panel==DETECTORS)return "Swipe or turn wheel to scroll";
+  if(panel==MENU || panel==DETECTORS || panel==OPTIONS)return "Swipe or turn wheel to scroll";
   if(list_top>=24)return regions[region];
   if(list_top<=20 && list_top+7>=17)return "* Reduced accuracy >5.4 GHz";
   return "Swipe or turn wheel to scroll";
@@ -460,7 +511,7 @@ static void set_recon_range(freq_t a,freq_t b)
 
 static void tune(freq_t a,freq_t b)
 {
-  if (a<START_MIN || b>STOP_MAX || b<=a || b-a<1000) {
+  if (!range_valid(a,b)) {
     message="Outside range or span below 1 kHz";
     return;
   }
@@ -484,7 +535,7 @@ static void apply_entry(void)
   }
   if(fraction<0) fraction=0;
   while(fraction++<6) value*=10;
-  if(!digits || (digits==1 && entry[0]=='.') || value>STOP_MAX) {
+  if(!digits || (digits==1 && entry[0]=='.') || value>recon_stop_max()) {
     message="Enter a valid frequency in MHz";return;
   }
   freq_t a=setting.frequency0,b=setting.frequency1;
@@ -539,6 +590,10 @@ bool recon_press(void)
     else if(list_top+choice==30)region=(region+1)%4;
     else {
       const recon_band_t *b=band(choice);
+      if(range_valid(1000ULL*b->low,1000ULL*b->high)){
+        last_band=list_top+choice+1;
+        last_band_region=region;
+      }
       tune(1000ULL*b->low,1000ULL*b->high);
     }
   } else if(panel==TUNE) {
@@ -573,10 +628,12 @@ void recon_jog(int step)
     if(list_size()){
       int stride=portrait?1:2;
       if(choice==7 && step>0 && list_top+8<list_size()){
-        scroll_to(list_top+stride);choice=8-stride;return;
+        int next=list_top+8;
+        scroll_to(list_top+stride);choice=next-list_top;return;
       }
       if(choice==0 && step<0 && list_top>0){
-        scroll_to(list_top-stride);choice=stride-1;return;
+        int next=list_top-1;
+        scroll_to(list_top-stride);choice=next-list_top;return;
       }
       if(choice==8)scroll_to(step>0?0:list_size()-8);
     }
@@ -584,7 +641,18 @@ void recon_jog(int step)
     choice=(choice+n+(step>0?1:-1))%n;repaint=true;return;
   }
   if (detector!=DET_NONE || !count || view==WATCH || view==HUNT) return;
-  cursor=limit(cursor+step,first,count-1);
+  if(jog_step && !fpv && view==SURVEY){
+    if(!jog_target || !locked)jog_target=getFrequency(cursor);
+    int64_t requested=(int64_t)jog_target+(step>0?1:-1)*(int64_t)jog_steps[jog_step];
+    freq_t low=getFrequency(first), high=getFrequency(count-1);
+    jog_target=requested<(int64_t)low?low:(freq_t)requested>high?high:(freq_t)requested;
+    int a=first,b=count-1;
+    while(a<b){
+      int mid=(a+b)/2;
+      if(getFrequency(mid)<jog_target)a=mid+1;else b=mid;
+    }
+    cursor=a>first && jog_target-getFrequency(a-1)<getFrequency(a)-jog_target?a-1:a;
+  } else cursor=limit(cursor+step,first,count-1);
   locked=repaint=true;
   if(fpv)fpv_measure(false);
 }
@@ -592,6 +660,7 @@ void recon_jog(int step)
 void recon_touch(int x,int y)
 {
   if(screen_lock || x<0 || x>=480 || y<0 || y>=320) return;
+  jog_target=0;
   if(nav>=0){nav=-1;full=repaint=true;}
   if(panel) {
     if(panel==EDIT) {
@@ -693,7 +762,7 @@ static void panel_strip(void)
     return;
   }
   if(strip<56) {
-    const char *title=panel==MENU?"ReconSA 2.3":panel==DETECTORS?"Detectors":panel==DISPLAY?"Display":panel==TUNE?"Tune / MHz":panel==OPTIONS?"Settings":
+    const char *title=panel==MENU?"ReconSA v1.0":panel==DETECTORS?"Detectors":panel==DISPLAY?"Display":panel==TUNE?"Tune / MHz":panel==OPTIONS?"Settings":
       panel==PINS?"Favorites":panel==JOURNAL?"Journal":panel==CARD?"MicroSD":
       panel==NOTES?"Signal tools":panel==LIBRARY?"History":"Bands / MHz";
     emblem(10,7,3);label(62,4,title,GREEN,1);
@@ -732,7 +801,7 @@ static void panel_strip(void)
       const recon_band_t *b=band(i);
       label(x+14,y+9,b->name,choice==i?GREEN:WHITE,1);
       plot_printf(s,sizeof s,"%u.%03u - %u.%03u",b->low/1000,b->low%1000,b->high/1000,b->high%1000);
-      label(x+14,y+35,s,(freq_t)b->high*1000>STOP_MAX?AMBER:DIM,1);
+      label(x+14,y+35,s,(freq_t)b->high*1000>recon_stop_max()?AMBER:DIM,1);
     }
   }
 }

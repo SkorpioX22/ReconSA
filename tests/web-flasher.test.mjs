@@ -32,30 +32,30 @@ test("recognizes only a readable and writable DfuSe descriptor on alt 0", () => 
 });
 
 test("loads only the pinned release image and rejects altered bytes", async () => {
-  const binary = await readFile(new URL("../flasher/ReconSA-ZS406-2.3.bin", import.meta.url));
+  const binary = await readFile(new URL("../flasher/ReconSA-ZS406-1.0.bin", import.meta.url));
   const load = bytes => fetchFirmware(async () => new Response(bytes));
-  assert.equal((await load(binary)).length, 235316);
+  assert.deepEqual(await load(binary), Uint8Array.from(binary));
   const modified = Uint8Array.from(binary);
   modified[100] ^= 1;
   await assert.rejects(load(modified), /SHA-256/);
 });
 
-test("loads the experimental ZS405 image only for the ZS405 selection", async () => {
-  const name = "ReconSA-ZS405-V0.4.5.1-2.3-exp1.bin";
+test("loads the ZS405 image only for the ZS405 selection", async () => {
+  const name = "ReconSA-ZS405-1.0.bin";
   const binary = await readFile(new URL(`../flasher/${name}`, import.meta.url));
   const selected = await fetchFirmware(async url => {
     assert.equal(url.pathname.split("/").at(-1), name);
     return new Response(binary);
   }, "zs405");
   assert.deepEqual(selected, Uint8Array.from(binary));
-  await assert.rejects(fetchFirmware(async () => new Response(binary), "zs406"), /size/);
+  await assert.rejects(fetchFirmware(async () => new Response(binary), "zs406"), /size|SHA-256/);
   await assert.rejects(fetchFirmware(async () => assert.fail("Unexpected download"), ""), /board/i);
   binary[100] ^= 1;
   await assert.rejects(fetchFirmware(async () => new Response(binary), "zs405"), /SHA-256/);
 });
 
 test("pins the ZS407 image and keeps every erase below stock settings", async () => {
-  const name = "ReconSA-ZS407-V0.5.4-2.3-exp1.bin";
+  const name = "ReconSA-ZS407-1.0.bin";
   const binary = await readFile(new URL(`../flasher/${name}`, import.meta.url));
   const image = await fetchFirmware(async url => {
     assert.equal(url.pathname.split("/").at(-1), name);
@@ -63,7 +63,7 @@ test("pins the ZS407 image and keeps every erase below stock settings", async ()
   }, "zs407");
   assert.deepEqual(image, Uint8Array.from(binary));
   assert.ok(pagePlan(image.length).at(-1) + PAGE <= BASE + APPLICATION_BYTES);
-  await assert.rejects(fetchFirmware(async () => new Response(binary), "zs406"), /size/);
+  await assert.rejects(fetchFirmware(async () => new Response(binary), "zs406"), /size|SHA-256/);
   binary[100] ^= 1;
   await assert.rejects(fetchFirmware(async () => new Response(binary), "zs407"), /SHA-256/);
 });

@@ -7653,11 +7653,8 @@ ui_process_normal_lever(void)
       } else if (event==EVT_BUTTON_SINGLE_CLICK && recon_press()) recon_menu();
     }
     else if (status & (EVT_UP | EVT_DOWN)) {
-      unsigned repeats=0;
       do {
-        int step=repeats>10?10:repeats>4?4:1;
-        recon_jog((status & EVT_UP) ? step : -step);
-        ++repeats;
+        recon_jog((status & EVT_UP) ? 1 : -1);
         recon_draw();
         status = btn_wait_release();
       } while (status & (EVT_UP | EVT_DOWN));

@@ -271,6 +271,9 @@ ifeq ($(TARGET),F303)
 ifeq ($(RECON_ZS407),1)
 UDEFS+= -DRECON_ZS407
 endif
+ifeq ($(RECON_ZS405),1)
+UDEFS+= -DRECON_ZS405
+endif
 #Enable if install external 32.768kHz clock quartz on PC14 and PC15 pins on STM32 CPU
 UDEFS+= -DVNA_USE_LSE
 # Use R as usb pullup

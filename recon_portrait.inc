@@ -49,7 +49,7 @@ static void portrait_panel(void)
     return;
   }
   if(strip<64){
-    static const char *const titles[]={"","ReconSA 2.3","Bands / MHz","Tune / MHz","","Settings","Signal tools","Favorites","Journal","History","MicroSD","Display","Detectors"};
+    static const char *const titles[]={"","ReconSA v1.0","Bands / MHz","Tune / MHz","","Settings","Signal tools","Favorites","Journal","History","MicroSD","Display","Detectors"};
     label(8,10,titles[panel],WHITE,1);
     if(list_size()){
       rect(144,0,94,34,SURFACE);
@@ -75,7 +75,7 @@ static void portrait_panel(void)
     const recon_band_t *b=band(i);
     label(12,y+4,b->name,i==choice?GREEN:WHITE,1);
     plot_printf(s,sizeof s,"%u.%03u - %u.%03u MHz",b->low/1000,b->low%1000,b->high/1000,b->high%1000);
-    label(12,y+26,s,(freq_t)b->high*1000>STOP_MAX?AMBER:DIM,1);
+    label(12,y+26,s,(freq_t)b->high*1000>recon_stop_max()?AMBER:DIM,1);
   } else draw_extra();
 }
 

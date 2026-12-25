@@ -1,14 +1,14 @@
-# ReconSA 2.3
+# ReconSA v1.0
 
 ReconSA is unofficial, receive-focused firmware for the **tinySA Ultra+ ZS406 V0.4.6** and **tinySA Ultra ZS405 V0.4.5.1**. It adds a survey and waterfall, ten RF detector profiles, and analog FPV channel meters on ZS406. The stock analyzer interface remains available.
 
-**Hardware tested:** The ZS405 build was confirmed working on one V0.4.5.1 unit. The maintainer’s ZS406 build was confirmed working on their own V0.4.6 unit.
+**Hardware history:** Earlier builds worked on one ZS405 V0.4.5.1 and the maintainer’s ZS406 V0.4.6. A tester reported good results on several bands with the earlier ZS407 build. Physical testing of the v1.0 binaries is pending.
 
-**Experimental:** The flasher also offers a build for **tinySA Ultra+ ZS407 V0.5.4**. It has passed host tests but has not been tested on physical ZS407 hardware.
+**Experimental:** The flasher also offers **tinySA Ultra+ ZS407 V0.5.4**.
 
 [Web Flasher](https://skorpiox22.github.io/ReconSA/) (tested on Chrome)
 
-**[Download 2.3 preview](https://github.com/SkorpioX22/ReconSA/releases/tag/v2.3)** · **[Install and recover](docs/install.md)** · [Compatibility](docs/compatibility.md)
+**[Download v1.0](https://github.com/SkorpioX22/ReconSA/releases/tag/v1.0)** · **[Install and recover](docs/install.md)** · [Compatibility](docs/compatibility.md)
 
 ![ReconSA 2.3 DJI Recon dashboard in landscape and portrait using synthetic data](docs/images/reconsa-2.3-cover.png)
 
@@ -30,6 +30,11 @@ Run its protocol and safety checks with Node.js 22 or later: `node --test tests/
 
 ## What’s new
 
+- **Jog Step:** In **Menu → Settings**, scroll to **Jog step**. Choose Auto (one sweep bin), 1, 5, 10, 12.5, 25, or 100 kHz. Holding a direction repeats the same step. The marker still snaps to a measured sweep bin.
+- **Band Recall:** Bands reopens on the last successfully selected preset. Jog Step and Band Recall survive reboot with a writable microSD card.
+- **Peak History:** **Menu → Journal** holds up to 16 recent Survey peaks across band changes. Select a row to revisit it in Hunt. Scroll to **Clear history** to reset it. The journal lasts until power-off; use Pins to keep individual frequencies.
+- **Boot screen:** Shows v1.0 and the target model.
+
 - **DJI Recon:** compares activity in model-dependent 2.4, 5.1, and 5.8 GHz windows to a learned local background. The likelihood meter rates RF compatibility. Even **High** cannot identify a drone or rule out Wi-Fi.
 - **Detectors:** Wi-Fi, Bluetooth, LoRa/IoT, wireless microphones, walkie-talkies, cellular, remote controls, wireless cameras, and GNSS interference. Auto Survey samples one supported window per detector.
 - **microSD:** settings restore after a power cycle, with an alternate copy if a write is interrupted. Optional detector logs go to `RSADET.CSV`.
@@ -41,12 +46,12 @@ Use Linux or WSL with Git, GNU Make, and [Arm GNU Toolchain 11.3.Rel1](https://d
 ```sh
 git clone --recurse-submodules https://github.com/SkorpioX22/ReconSA.git
 cd ReconSA
-git checkout v2.3
+git checkout v1.0
 git submodule update --init --recursive
-SOURCE_DATE_EPOCH=1797724800 make -j4 TARGET=F303 VERSION=ReconSA_2.3-bc116a4
+SOURCE_DATE_EPOCH=1798156800 make -j4 TARGET=F303 VERSION=ReconSA_1.0-ZS406 BUILDDIR=./build/ZS406 DEPDIR=./.dep/ZS406
 ```
 
-The build writes `build/tinySA4.bin` and `build/tinySA4.elf`. The release build fixes the embedded timestamp. If using the release’s complete source archive, ChibiOS is already included; run only the `make` command from the extracted directory.
+The build writes `build/ZS406/tinySA4.bin`. For ZS405 or ZS407, replace `ZS406` in the command and add `RECON_ZS405=1` or `RECON_ZS407=1`, respectively. The release’s complete source archive already includes ChibiOS.
 
 To run host assertions with AddressSanitizer and UndefinedBehaviorSanitizer, install native GCC and run:
 
