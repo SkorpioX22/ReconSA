@@ -5,7 +5,8 @@
 | tinySA Ultra+ ZS406 V0.4.6 | The maintainer’s build was confirmed working on their own unit. |
 | tinySA Ultra ZS405 V0.4.5.1 | The ZS405 build was confirmed working on one unit. |
 | tinySA Ultra+ ZS407 V0.5.4 | [Experimental](install-zs407.md). A tester reported good results on several bands with an earlier build. |
-| Other revisions and models, tinySA Basic and clones | Unverified. Do not flash these images on them. |
+| tinySA Basic V0.3.1_E | Separate [ReconSA Lite experimental image](install-lite.md). Host-tested; physical install and rollback pending. |
+| Other revisions, models, and clones | Unverified. Do not flash these images on them. |
 
 These reports cover earlier firmware on the reported units. v1.0 physical testing is pending. The browser flasher was verified with a simulated USB bootloader.
 

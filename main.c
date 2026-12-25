@@ -227,6 +227,9 @@ static THD_FUNCTION(Thread1, arg)
 #ifdef TINYSA4
         if (completed && recon_active()) recon_sample();
 #endif
+#ifdef RECON_LITE
+        if (completed) recon_lite_sample();
+#endif
 #ifdef __USE_SD_CARD__
         if (setting.trigger_auto_save && (last_auto_save == 0 ||  chVTGetSystemTimeX() - last_auto_save > S2ST(30)) ) { // once every 30 seconds max
           uint16_t old_mode = config._mode;
@@ -3449,6 +3452,17 @@ int main(void)
 #ifdef TINYSA4
   if (!reset_state && recon_target_supported()) {
     recon_boot();
+  }
+#endif
+#ifdef RECON_LITE
+  if (!reset_state) {
+    ili9341_set_background(LCD_BG_COLOR);
+    ili9341_set_foreground(LCD_FG_COLOR);
+    ili9341_clear_screen();
+    ili9341_drawstring("ReconSA Lite", 110, 96);
+    ili9341_drawstring("tinySA Basic / Experimental", 48, 120);
+    chThdSleepMilliseconds(600);
+    redraw_frame();
   }
 #endif
   chThdCreateStatic(waThread1, sizeof(waThread1), NORMALPRIO-1, Thread1, NULL);

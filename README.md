@@ -6,6 +6,8 @@ ReconSA is unofficial, receive-focused firmware for the **tinySA Ultra+ ZS406 V0
 
 **Experimental:** The flasher also offers **tinySA Ultra+ ZS407 V0.5.4**.
 
+**ReconSA Lite:** The original **tinySA Basic V0.3.1_E** has a separate [experimental build and feature list](docs/install-lite.md). Select Basic in the flasher to open its download and installation guide.
+
 [Web Flasher](https://skorpiox22.github.io/ReconSA/) (tested on Chrome)
 
 **[Download v1.0](https://github.com/SkorpioX22/ReconSA/releases/tag/v1.0)** · **[Install and recover](docs/install.md)** · [Compatibility](docs/compatibility.md)

@@ -3,6 +3,7 @@ import { checkReadback, fetchFirmware, openDfu, RELEASES, USB_FILTER } from "./d
 const get = id => document.getElementById(id);
 const start = get("start"), wizard = get("wizard"), exit = get("close");
 const board = get("board");
+const lite = get("lite-panel");
 const wizardTitle = get("wizard-title"), guide = get("tutorial"), panel = get("usb-panel");
 const drawing = get("device"), previous = get("previous"), next = get("next"), review = get("review-guide");
 const steps = [
@@ -45,6 +46,8 @@ let busy = false, writing = false, installed = false;
 
 board.addEventListener("change", () => {
   const release = RELEASES[board.value];
+  const isBasic = board.value === "basic";
+  start.textContent = isBasic ? "Open ReconSA Lite" : "Flash ReconSA";
   installed = false;
   confirmBoard.checked = false;
   discardBackup();
@@ -52,7 +55,7 @@ board.addEventListener("change", () => {
   const diagramNote = get("diagram-note");
   diagramNote.hidden = !release || board.value === "zs406";
   diagramNote.textContent = release ? `Illustration: Ultra+ ZS406. Follow the steps on your ${release.revision}.` : "";
-  const help = `https://github.com/SkorpioX22/ReconSA/blob/main/docs/${release?.guide ?? "install.md"}`;
+  const help = `https://github.com/SkorpioX22/ReconSA/blob/main/docs/${isBasic ? "install-lite.md" : release?.guide ?? "install.md"}`;
   get("manual").href = help;
   get("usb-help").href = help;
   backupLink.download = `ReconSA-${board.value}-before-flash.bin`;
@@ -60,7 +63,11 @@ board.addEventListener("change", () => {
   controls();
 });
 start.addEventListener("click", () => {
-  if (session || installed) showUsb();
+  lite.hidden = board.value !== "basic";
+  if (!lite.hidden) {
+    guide.hidden = panel.hidden = true;
+    wizardTitle.textContent = "ReconSA Lite (experimental)";
+  } else if (session || installed) showUsb();
   else showGuide(0);
   wizard.showModal();
   wizardTitle.focus();
@@ -81,7 +88,7 @@ function message(text, error = false) {
 
 function controls() {
   board.disabled = busy || Boolean(session);
-  start.disabled = !Object.hasOwn(RELEASES, board.value);
+  start.disabled = board.value !== "basic" && !Object.hasOwn(RELEASES, board.value);
   exit.disabled = busy;
   review.disabled = busy;
   confirmBoard.disabled = !usb || busy || Boolean(session);

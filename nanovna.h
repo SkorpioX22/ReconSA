@@ -282,6 +282,9 @@ void recon_map_touch(int *x,int *y);
 int recon_scroll_y(int x,int y);
 bool recon_swipe(int dy);
 #endif
+#ifdef RECON_LITE
+void recon_lite_sample(void);
+#endif
 #endif
 
 extern freq_t minFreq;

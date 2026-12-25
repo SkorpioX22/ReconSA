@@ -5447,6 +5447,9 @@ static void recon_menu(void)
   ui_mode_menu();
 }
 #endif
+#ifdef RECON_LITE
+#include "recon_lite.inc"
+#endif
 static const menuitem_t menu_top[] = {
   { MT_ADV_CALLBACK,0,             "PAUSE",    menu_pause_acb},
   { MT_SUBMENU,  0, "PRESET",       menu_load_preset},
@@ -5463,6 +5466,9 @@ static const menuitem_t menu_top[] = {
   { MT_SUBMENU,  0, "MODE",         menu_mode},
 #ifdef TINYSA4
   { MT_CALLBACK, 0, "ReconSA", menu_recon_cb},
+#endif
+#ifdef RECON_LITE
+  { MT_SUBMENU, 0, "ReconSA Lite", lite_menu},
 #endif
   { MT_NONE,     0, NULL, NULL } // sentinel,
  // MENUITEM_CLOSE,
@@ -7521,9 +7527,14 @@ ui_mode_normal(void)
 static void
 lever_move_marker(int status)
 {
+#ifndef RECON_LITE
   uint16_t step = 1<<2;
+#endif
   do {
     if (active_marker != MARKER_INVALID && markers[active_marker].enabled) {
+#ifdef RECON_LITE
+      int idx = lite_move_marker(status);
+#else
       int idx = (int)markers[active_marker].index;
       if (status & EVT_DOWN) {
         idx -= step>>2;
@@ -7533,11 +7544,12 @@ lever_move_marker(int status)
         idx += step>>2;
         if (idx  > sweep_points-1) idx = sweep_points-1 ;
       }
+      step++;
+#endif
       markers[active_marker].index = idx;
       markers[active_marker].frequency = getFrequency(idx);
       redraw_marker(active_marker);
       markers[active_marker].mtype &= ~M_TRACKING;    // Disable tracking when dragging marker
-      step++;
     }
     status = btn_wait_release();
   } while (status != 0);
